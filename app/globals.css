@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════
+   BOSS.CEO Design System — Emil Kowalski Animation Principles
+   "Taste is trained, not innate. Unseen details compound."
+   ═══════════════════════════════════════════════════════ */
+
 :root {
   --teal: #5DCAA5;
   --teal-d: #0F8A8A;
@@ -7,22 +12,100 @@
   --amber: #E8C86A;
   --coral: #D4531E;
   --pink: #C026A6;
+
+  /* Emil's custom easing curves — stronger than CSS defaults */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 body {
   font-family: 'DM Sans', system-ui, sans-serif;
 }
 
+/* ── Spinner ─────────────────────────────────────────── */
 @keyframes spin-slow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-
 .spin-slow {
   animation: spin-slow 8s linear infinite;
 }
 
+/* ── Fade Up — stagger entrance ──────────────────────── */
 @keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Fade In — simple opacity ────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Scale In — from 0.95, never 0 (Emil rule) ──────── */
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── Slide Down — for dropdowns/popovers ─────────────── */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Slide Up — for toasts/bottom sheets ─────────────── */
+@keyframes slideUp {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Button press — must feel responsive (Emil rule) ─── */
+button, a[role="button"], [role="button"] {
+  transition: transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+button:active, a[role="button"]:active, [role="button"]:active {
+  transform: scale(0.97);
+}
+
+/* ── Cards — hover lift with shadow ──────────────────── */
+.hover-lift {
+  transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+}
+
+/* ── Links and interactive elements ──────────────────── */
+a {
+  transition: color 150ms ease, opacity 150ms ease;
+}
+
+/* ── Inputs — focus transition ───────────────────────── */
+input, textarea, select {
+  transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+/* ── Reduced motion (Emil: reduce, don't remove) ────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:active {
+    transform: none;
+  }
+}
+
+/* ── Touch devices: no hover animations (Emil rule) ─── */
+@media (hover: none) {
+  .hover-lift:hover {
+    transform: none;
+    box-shadow: none;
+  }
 }

@@ -18,6 +18,7 @@ const tools = [
   { href: '/image', name: 'BOSS Image', desc: 'Resize, compress, convert images. Drag-drop. JPEG, PNG, WebP.', icon: '🖼️', color: 'bg-[#5DCAA5]/10' },
   { href: '/csv', name: 'BOSS CSV', desc: 'Paste CSV, view as spreadsheet, edit cells, sort, search, export.', icon: '📊', color: 'bg-[#E8C86A]/10' },
   { href: '/pdf', name: 'BOSS PDF', desc: 'View PDFs in browser. Combine images into PDF. No upload.', icon: '📄', color: 'bg-[#D85A30]/10' },
+  { href: '/office', name: 'BOSS Office', desc: 'Full office suite. Docs, Sheets, Slides. MS Office compatible.', icon: '📝', color: 'bg-[#2563EB]/10' },
 ];
 
 const internalTools = [

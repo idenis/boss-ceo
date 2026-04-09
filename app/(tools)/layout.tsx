@@ -20,6 +20,7 @@ const apps = [
   { key: '/image', name: 'Image', icon: '🖼️' },
   { key: '/csv', name: 'CSV', icon: '📊' },
   { key: '/pdf', name: 'PDF', icon: '📄' },
+  { key: '/office', name: 'Office', icon: '📄' },
   { key: '/prompts', name: 'Prompts', icon: '🧱' },
   { key: '/repos', name: 'Repos', icon: '📦' },
 ];

@@ -75,9 +75,14 @@ export default function SettingsPage() {
   };
 
   const signInWith = async (provider: 'google' | 'github' | 'azure') => {
+    // Always redirect back to boss.ceo (not www, not cintrico)
+    const origin = typeof window !== 'undefined' && window.location.hostname.includes('localhost')
+      ? window.location.origin
+      : 'https://boss.ceo';
+    console.log('[Auth] Redirect to:', origin + '/settings');
     await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.origin + '/settings' },
+      options: { redirectTo: origin + '/settings' },
     });
   };
 
@@ -110,8 +115,8 @@ export default function SettingsPage() {
             <p className="text-sm text-gray-500 mb-5">Access your settings and API keys.</p>
             <div className="flex gap-2 mb-4">
               <button onClick={() => signInWith('google')} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Google</button>
-              <button onClick={() => signInWith('github')} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">GitHub</button>
-              <button onClick={() => signInWith('azure')} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Microsoft</button>
+              <button disabled className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-300 cursor-not-allowed" title="Coming soon">GitHub</button>
+              <button disabled className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-300 cursor-not-allowed" title="Coming soon">Microsoft</button>
             </div>
             <div className="flex items-center gap-3 mb-4 text-xs text-gray-400"><div className="flex-1 h-px bg-gray-200" />or<div className="flex-1 h-px bg-gray-200" /></div>
             <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); signInWithEmail(f.get('email') as string, f.get('password') as string); }}>

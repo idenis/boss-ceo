@@ -8,7 +8,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
-import type { AIProvider, StepGenerationInput, StepGenerationOutput, CaptureEvent, GuideStep } from './types';
+import type { AIProvider, StepGenerationInput, StepGenerationOutput, CaptureEvent, GuideStep, GenerateGuideInput } from './types';
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
@@ -145,6 +145,71 @@ Return ONLY a JSON object with: { "title": "...", "description": "...", "steps":
       throw new Error('Failed to parse video summary');
     }
   }
+  async generateGuide(input: GenerateGuideInput): Promise<StepGenerationOutput> {
+    const styleGuide: Record<string, string> = {
+      tutorial: 'Write as a friendly tutorial with explanations of WHY at each step. Include learning context.',
+      sop: 'Write as a formal Standard Operating Procedure. Be precise, no ambiguity. Include responsible parties and verification steps.',
+      checklist: 'Write as a checklist with checkable items. Each step should be a single actionable item.',
+      walkthrough: 'Write as a visual walkthrough. Describe what the user should see at each step and where to click/type.',
+    };
+
+    const text = await this.callProxy([{
+      role: 'user',
+      content: `You are BOSS Capture's Guide Generator. Create a comprehensive step-by-step guide.
+
+TOPIC: ${input.topic}
+${input.audience ? `AUDIENCE: ${input.audience}` : ''}
+DETAIL LEVEL: ${input.detail || 'standard'}
+STYLE: ${input.style || 'walkthrough'}
+
+${styleGuide[input.style || 'walkthrough']}
+
+Return ONLY a JSON object:
+{
+  "title": "Clear, descriptive title for this guide",
+  "description": "One-paragraph summary of what this guide covers and who it's for",
+  "steps": [
+    {
+      "id": "step-1",
+      "stepNumber": 1,
+      "title": "Clear action title (imperative verb: Click, Navigate, Enter, Select, Configure...)",
+      "description": "Detailed description. Include: what to do, where to find it, what it should look like, and why this step matters.${input.includeWarnings ? ' Add ⚠️ WARNING: notes for common mistakes.' : ''}${input.includeTips ? ' Add 💡 TIP: notes for pro tips and shortcuts.' : ''}",
+      "action": "click|type|navigate|configure|verify|review"
+    }
+  ]
+}
+
+Rules:
+- ${input.detail === 'brief' ? '5-8 steps, concise' : input.detail === 'detailed' ? '10-20 steps, very thorough, break complex actions into sub-steps' : '8-15 steps, balanced detail'}
+- Every step title starts with an imperative verb
+- Descriptions explain both WHAT and WHY
+- Include specific UI elements, button names, menu paths where relevant
+- If a step could go wrong, mention what to check
+${input.includeWarnings ? '- Include ⚠️ WARNING notes for steps where users commonly make mistakes' : ''}
+${input.includeTips ? '- Include 💡 TIP notes for efficiency shortcuts and best practices' : ''}
+- Return ONLY valid JSON`,
+    }], 6000);
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        title: parsed.title || input.topic,
+        description: parsed.description || '',
+        steps: (parsed.steps || []).map((s: any, i: number) => ({
+          id: s.id || `step-${i + 1}`,
+          stepNumber: s.stepNumber || i + 1,
+          title: s.title || `Step ${i + 1}`,
+          description: s.description || '',
+          action: s.action,
+        })),
+        tokensUsed: Math.round(text.length * 1.3),
+      };
+    } catch {
+      throw new Error('Failed to generate guide');
+    }
+  }
 }
 
 /* ── Agent Provider (Future — Cintrico Enterprise) ──────── */
@@ -160,6 +225,9 @@ export class AgentProvider implements AIProvider {
   }
 
   async summarizeVideo(_transcript: string): Promise<StepGenerationOutput> {
+    throw new Error('AgentProvider not yet available.');
+  }
+  async generateGuide(_input: GenerateGuideInput): Promise<StepGenerationOutput> {
     throw new Error('AgentProvider not yet available.');
   }
 }

@@ -3,7 +3,7 @@
  * Shared across Video Mode, Guide Mode, AI Engine, and Viewer
  */
 
-export type CaptureMode = 'video' | 'guide';
+export type CaptureMode = 'video' | 'guide' | 'generate';
 export type CaptureStatus = 'idle' | 'recording' | 'paused' | 'processing' | 'done' | 'error';
 
 /* ── Capture Data Model ──────────────────────────────────── */
@@ -82,10 +82,20 @@ export interface StepGenerationOutput {
   tokensUsed: number;
 }
 
+export interface GenerateGuideInput {
+  topic: string;
+  audience?: string;
+  detail?: 'brief' | 'standard' | 'detailed';
+  style?: 'tutorial' | 'sop' | 'checklist' | 'walkthrough';
+  includeWarnings?: boolean;
+  includeTips?: boolean;
+}
+
 export interface AIProvider {
   generateSteps(input: StepGenerationInput): Promise<StepGenerationOutput>;
   generateTitle(events: CaptureEvent[]): Promise<string>;
   summarizeVideo(transcript: string): Promise<StepGenerationOutput>;
+  generateGuide(input: GenerateGuideInput): Promise<StepGenerationOutput>;
 }
 
 /* ── Upload ──────────────────────────────────────────────── */

@@ -6,6 +6,8 @@ import { getAIProvider } from '@/lib/capture/ai-provider';
 import { trackCaptureEvent } from '@/lib/capture/analytics';
 import { uploadVideo, saveSOP, listCaptures, deleteCapture, setShareExpiry, updateCapture } from '@/lib/capture/storage';
 import type { CaptureMode, CaptureStatus, CaptureEvent, GuideStep } from '@/lib/capture/types';
+import VideoEditor from '@/components/capture/VideoEditor';
+import StepEditor from '@/components/capture/StepEditor';
 
 type Tab = 'capture' | 'library' | 'settings';
 type ShareExpiry = '1h' | '24h' | '7d' | '30d' | 'never';
@@ -56,6 +58,14 @@ export default function CapturePage() {
   const [guideTitle, setGuideTitle] = useState('');
   const [generating, setGenerating] = useState(false);
 
+  // AI Generate mode
+  const [genTopic, setGenTopic] = useState('');
+  const [genAudience, setGenAudience] = useState('');
+  const [genDetail, setGenDetail] = useState<'brief' | 'standard' | 'detailed'>('standard');
+  const [genStyle, setGenStyle] = useState<'tutorial' | 'sop' | 'checklist' | 'walkthrough'>('walkthrough');
+  const [genWarnings, setGenWarnings] = useState(true);
+  const [genTips, setGenTips] = useState(true);
+
   // Recordings history (session + saved)
   const [recordings, setRecordings] = useState<{ name: string; url?: string; type: CaptureMode; duration: number; date: string; steps?: GuideStep[]; shareUrl?: string; id?: string }[]>([]);
   const [saving, setSaving] = useState(false);
@@ -64,6 +74,8 @@ export default function CapturePage() {
   const [savedCaptures, setSavedCaptures] = useState<any[]>([]);
   const [shareModalId, setShareModalId] = useState<string | null>(null);
   const [shareModalExpiry, setShareModalExpiry] = useState<ShareExpiry>('7d');
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [generatingLink, setGeneratingLink] = useState(false);
 
   // Refs
   const mediaRecorder = useRef<MediaRecorder | null>(null);
@@ -230,6 +242,48 @@ export default function CapturePage() {
     setGenerating(false);
   }, [guideEvents, duration]);
 
+  /* ── AI Generate mode ───────────────────────────────────── */
+
+  const handleGenerate = useCallback(async () => {
+    if (!genTopic.trim()) return;
+    setGenerating(true);
+    setGuideSteps([]);
+    setGuideTitle('');
+    setStatus('processing');
+    trackCaptureEvent({ type: 'ai_generation_start' });
+
+    const startTime = Date.now();
+    try {
+      const provider = getAIProvider();
+      const result = await provider.generateGuide({
+        topic: genTopic,
+        audience: genAudience || undefined,
+        detail: genDetail,
+        style: genStyle,
+        includeWarnings: genWarnings,
+        includeTips: genTips,
+      });
+      setGuideSteps(result.steps);
+      setGuideTitle(result.title);
+      setMode('guide'); // switch to guide view to show results
+      setStatus('done');
+      trackCaptureEvent({ type: 'ai_generation_complete', tokensUsed: result.tokensUsed, latencyMs: Date.now() - startTime });
+
+      setRecordings(prev => [{
+        name: result.title,
+        type: 'guide',
+        duration: 0,
+        date: new Date().toLocaleTimeString(),
+        steps: result.steps,
+      }, ...prev]);
+    } catch (err: any) {
+      trackCaptureEvent({ type: 'ai_generation_error', error: err.message });
+      alert('Generation failed: ' + err.message);
+      setStatus('idle');
+    }
+    setGenerating(false);
+  }, [genTopic, genAudience, genDetail, genStyle, genWarnings, genTips]);
+
   /* ── Actions ───────────────────────────────────────────── */
 
   const downloadVideo = () => {
@@ -278,13 +332,13 @@ export default function CapturePage() {
           }
           const link = `${window.location.origin}/s/${shortCode}`;
           setShareUrl(link);
-          await navigator.clipboard.writeText(link);
-          alert('Saved! Short link copied:\n' + link);
+          setGeneratedLink(link);
+          setShareModalId('save-result');
         } catch {
           const link = `${window.location.origin}/capture/view/${captureId}`;
           setShareUrl(link);
-          await navigator.clipboard.writeText(link);
-          alert('Saved! Link copied:\n' + link);
+          setGeneratedLink(link);
+          setShareModalId('save-result');
         }
         // Refresh library
         listCaptures().then(setSavedCaptures).catch(() => {});
@@ -312,18 +366,17 @@ export default function CapturePage() {
   /* ── Render ────────────────────────────────────────────── */
 
   const generateShortLink = async (captureId: string, expiry: ShareExpiry) => {
+    setGeneratingLink(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { alert('Sign in first'); return; }
+      if (!session) { alert('Sign in first'); setGeneratingLink(false); return; }
 
       const shortCode = captureId.slice(0, 4) + Math.random().toString(36).slice(2, 6);
 
-      // Calculate expiry
       const expiryMap: Record<string, number | null> = { '1h': 3600000, '24h': 86400000, '7d': 604800000, '30d': 2592000000, 'never': null };
       const ms = expiryMap[expiry];
       const shareExpiry = ms ? new Date(Date.now() + ms).toISOString() : null;
 
-      // Update the capture record with short code + expiry
       const { data: existing } = await supabase.from('boss_projects').select('content').eq('id', captureId).single();
       if (existing) {
         await supabase.from('boss_projects').update({
@@ -333,13 +386,12 @@ export default function CapturePage() {
       }
 
       const link = `${window.location.origin}/s/${shortCode}`;
-      await navigator.clipboard.writeText(link);
-      alert(`Short link copied:\n${link}${shareExpiry ? '\nExpires: ' + new Date(shareExpiry).toLocaleDateString() : ''}`);
-      setShareModalId(null);
+      setGeneratedLink(link);
       listCaptures().then(setSavedCaptures);
     } catch (err: any) {
       alert('Failed: ' + err.message);
     }
+    setGeneratingLink(false);
   };
 
   const togglePublic = async (captureId: string, isPublic: boolean) => {
@@ -509,25 +561,76 @@ export default function CapturePage() {
 
         {/* ═══ SHARE MODAL ═══ */}
         {shareModalId && (
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShareModalId(null)}>
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => { setShareModalId(null); setGeneratedLink(null); }}>
             <div className="bg-white rounded-2xl p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-lg font-bold mb-1">Generate Short Link</h3>
-              <p className="text-xs text-gray-500 mb-4">Choose how long the link stays active</p>
 
-              <div className="space-y-2 mb-4">
-                {([['1h', '1 Hour'], ['24h', '24 Hours'], ['7d', '7 Days'], ['30d', '30 Days'], ['never', 'Never Expire']] as [ShareExpiry, string][]).map(([val, label]) => (
-                  <button key={val} onClick={() => setShareModalExpiry(val)}
-                    className={`w-full text-left px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors ${shareModalExpiry === val ? 'bg-[#5DCAA5]/10 border-[#5DCAA5] text-[#0F8A8A]' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {!generatedLink || generatedLink === null ? (
+                <>
+                  {/* Step 1: Choose expiry */}
+                  <h3 className="text-lg font-bold mb-1">Share Capture</h3>
+                  <p className="text-xs text-gray-500 mb-4">Choose how long the link stays active</p>
 
-              <div className="flex gap-2">
-                <button onClick={() => setShareModalId(null)} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-                <button onClick={() => generateShortLink(shareModalId, shareModalExpiry)}
-                  className="flex-1 py-2.5 rounded-lg bg-[#5DCAA5] text-white text-sm font-bold hover:bg-[#0F8A8A]">Generate & Copy</button>
-              </div>
+                  <div className="space-y-2 mb-4">
+                    {([['1h', '1 Hour'], ['24h', '24 Hours'], ['7d', '7 Days'], ['30d', '30 Days'], ['never', 'Never Expire']] as [ShareExpiry, string][]).map(([val, label]) => (
+                      <button key={val} onClick={() => setShareModalExpiry(val)}
+                        className={`w-full text-left px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors ${shareModalExpiry === val ? 'bg-[#5DCAA5]/10 border-[#5DCAA5] text-[#0F8A8A]' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button onClick={() => { setShareModalId(null); setGeneratedLink(null); }} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
+                    <button onClick={() => generateShortLink(shareModalId, shareModalExpiry)} disabled={generatingLink}
+                      className="flex-1 py-2.5 rounded-lg bg-[#5DCAA5] text-white text-sm font-bold hover:bg-[#0F8A8A] disabled:opacity-50">
+                      {generatingLink ? 'Generating...' : 'Generate Link'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Step 2: Link generated — copy + QR */}
+                  <h3 className="text-lg font-bold mb-1">Link Ready!</h3>
+                  <p className="text-xs text-gray-500 mb-4">Share this link with anyone</p>
+
+                  {/* Link display + copy */}
+                  <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 mb-4">
+                    <span className="flex-1 text-sm font-mono text-[#0F8A8A] truncate">{generatedLink}</span>
+                    <button onClick={() => { navigator.clipboard.writeText(generatedLink); }}
+                      className="text-xs font-semibold text-white bg-[#5DCAA5] px-3 py-1.5 rounded-md hover:bg-[#0F8A8A] shrink-0">
+                      📋 Copy
+                    </button>
+                  </div>
+
+                  {/* QR Code */}
+                  <div className="flex justify-center mb-4">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(generatedLink)}&color=0F8A8A&bgcolor=FAFAF8`}
+                      alt="QR Code"
+                      className="w-48 h-48 rounded-xl border border-gray-200"
+                    />
+                  </div>
+
+                  {/* Share options */}
+                  <div className="flex gap-2 mb-4">
+                    <button onClick={() => { navigator.clipboard.writeText(generatedLink); }}
+                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+                      📋 Copy Link
+                    </button>
+                    <a href={`mailto:?subject=Check this out&body=${encodeURIComponent(generatedLink)}`}
+                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 text-center">
+                      📧 Email
+                    </a>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(generatedLink)}`} target="_blank" rel="noopener"
+                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 text-center">
+                      💬 WhatsApp
+                    </a>
+                  </div>
+
+                  <button onClick={() => { setShareModalId(null); setGeneratedLink(null); }}
+                    className="w-full py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Done</button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -538,11 +641,15 @@ export default function CapturePage() {
             <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg">
               <button onClick={() => setMode('video')}
                 className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'video' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                🎥 Video Recording
+                🎥 Record
               </button>
               <button onClick={() => setMode('guide')}
                 className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'guide' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                📘 Step-by-Step Guide
+                📘 Capture Steps
+              </button>
+              <button onClick={() => setMode('generate')}
+                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'generate' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
+                ✨ AI Generate
               </button>
             </div>
 
@@ -597,6 +704,86 @@ export default function CapturePage() {
             )}
           </>
         )}
+
+            {/* Generate mode idle */}
+            {mode === 'generate' && (
+              <div style={{ animation: 'fadeUp 0.3s var(--ease-out)' }}>
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#6B5CE7]/10 to-[#5DCAA5]/10 flex items-center justify-center text-3xl mx-auto mb-4">✨</div>
+                  <h2 className="text-lg font-bold tracking-tight mb-1">AI Guide Generator</h2>
+                  <p className="text-gray-500 text-sm max-w-md mx-auto">Describe any process and AI will create a professional step-by-step guide. No recording needed.</p>
+                </div>
+
+                {/* Topic input */}
+                <div className="mb-4">
+                  <label className="text-xs font-semibold text-gray-500 mb-1.5 block">What process do you want to document?</label>
+                  <textarea value={genTopic} onChange={(e) => setGenTopic(e.target.value)}
+                    placeholder="e.g., How to set up a Vercel deployment with custom domain&#10;How to create a new React component with Tailwind&#10;How to onboard a new employee in BOSS"
+                    rows={3} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-[#5DCAA5] resize-y" />
+                </div>
+
+                {/* Quick templates */}
+                {!genTopic && (
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {[
+                      'How to deploy a Next.js app to Vercel',
+                      'How to set up Supabase Auth with OAuth',
+                      'How to create a new BOSS tool',
+                      'How to configure DNS for a custom domain',
+                      'How to set up a CI/CD pipeline with GitHub Actions',
+                      'How to create a pull request and code review process',
+                    ].map(t => (
+                      <button key={t} onClick={() => setGenTopic(t)}
+                        className="text-[11px] px-2.5 py-1 rounded-lg border border-gray-200 text-gray-500 hover:border-[#5DCAA5] hover:text-[#0F8A8A] text-left">
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Options */}
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 mb-1 block">Audience (optional)</label>
+                    <input value={genAudience} onChange={(e) => setGenAudience(e.target.value)}
+                      placeholder="e.g., developers, new employees, clients"
+                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 mb-1 block">Style</label>
+                    <select value={genStyle} onChange={(e) => setGenStyle(e.target.value as any)}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none">
+                      <option value="walkthrough">Walkthrough (visual, step-by-step)</option>
+                      <option value="tutorial">Tutorial (educational, with explanations)</option>
+                      <option value="sop">SOP (formal, enterprise-grade)</option>
+                      <option value="checklist">Checklist (concise, checkable items)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="flex gap-1">
+                    {(['brief', 'standard', 'detailed'] as const).map(d => (
+                      <button key={d} onClick={() => setGenDetail(d)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border font-medium capitalize ${genDetail === d ? 'bg-[#5DCAA5]/10 border-[#5DCAA5] text-[#0F8A8A]' : 'border-gray-200 text-gray-500'}`}>
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                    <input type="checkbox" checked={genWarnings} onChange={(e) => setGenWarnings(e.target.checked)} /> ⚠️ Warnings
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-gray-500">
+                    <input type="checkbox" checked={genTips} onChange={(e) => setGenTips(e.target.checked)} /> 💡 Tips
+                  </label>
+                </div>
+
+                <button onClick={handleGenerate} disabled={!genTopic.trim() || generating}
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#6B5CE7] to-[#5DCAA5] text-white font-bold text-base hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-40">
+                  {generating ? '✨ Generating guide...' : '✨ Generate Step-by-Step Guide'}
+                </button>
+              </div>
+            )}
 
         {/* ── Recording state (Video) ────────────────────── */}
         {status === 'recording' && mode === 'video' && (
@@ -670,58 +857,41 @@ export default function CapturePage() {
 
         {/* ── Done: Video ────────────────────────────────── */}
         {status === 'done' && mode === 'video' && videoUrl && (
-          <div className="animate-[fadeUp_0.3s_ease]">
-            <div className="bg-black rounded-xl overflow-hidden mb-4">
-              <video ref={videoRef} src={videoUrl} controls className="w-full max-h-[400px]" />
-            </div>
-            <div className="flex gap-2 mb-4">
-              <button onClick={downloadVideo} className="flex-1 py-3 rounded-xl bg-[#5DCAA5] text-white font-semibold text-sm hover:bg-[#0F8A8A]">⬇ Download .webm</button>
-              <button onClick={saveAndShare} disabled={saving} className="px-6 py-3 rounded-xl border border-gray-200 text-sm font-semibold hover:bg-gray-50">{saving ? '⏳ Saving...' : shareUrl ? '✅ Copied!' : '💾 Save & Share'}</button>
+          <div style={{ animation: 'fadeUp 0.3s var(--ease-out)' }}>
+            {/* Editor: Trim + Thumbnail + Annotate */}
+            <VideoEditor videoUrl={videoUrl} onSave={(blob, thumb) => {
+              const url = URL.createObjectURL(blob);
+              setVideoUrl(url);
+              setLastBlob(blob);
+            }} />
+
+            {/* Action bar */}
+            <div className="flex gap-2 mt-4">
+              <button onClick={downloadVideo} className="flex-1 py-3 rounded-xl bg-[#5DCAA5] text-white font-semibold text-sm hover:bg-[#0F8A8A]">⬇ Download</button>
+              <button onClick={saveAndShare} disabled={saving} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold hover:bg-gray-50">{saving ? '⏳ Saving...' : shareUrl ? '✅ Shared!' : '💾 Save & Share'}</button>
               <button onClick={resetCapture} className="px-6 py-3 rounded-xl border border-gray-200 text-sm font-semibold hover:bg-gray-50">New</button>
             </div>
           </div>
         )}
 
         {/* ── Done: SOP Guide ────────────────────────────── */}
-        {status === 'done' && mode === 'guide' && guideSteps.length > 0 && (
-          <div className="animate-[fadeUp_0.3s_ease]">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-bold tracking-tight">{guideTitle}</h2>
-                <p className="text-xs text-gray-400">{guideSteps.length} steps · Generated by AI</p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={downloadSOP} className="px-4 py-2 rounded-lg bg-[#5DCAA5] text-white text-sm font-semibold">⬇ Download .md</button>
-                <button onClick={() => { navigator.clipboard.writeText(guideSteps.map(s => `${s.stepNumber}. ${s.title}\n   ${s.description}`).join('\n\n')); }}
-                  className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-semibold">📋 Copy</button>
-                <button onClick={saveAndShare} disabled={saving} className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-semibold">{saving ? '⏳ Saving...' : shareUrl ? '✅ Copied!' : '💾 Save & Share'}</button>
-                <button onClick={resetCapture} className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-semibold">New</button>
-              </div>
-            </div>
+        {status === 'done' && (mode === 'guide' || mode === 'generate') && guideSteps.length > 0 && (
+          <div style={{ animation: 'fadeUp 0.3s var(--ease-out)' }}>
+            {/* Full Step Editor */}
+            <StepEditor
+              steps={guideSteps}
+              title={guideTitle}
+              onUpdate={(newSteps, newTitle) => { setGuideSteps(newSteps); setGuideTitle(newTitle); }}
+            />
 
-            {/* SOP Steps Viewer */}
-            <div className="space-y-3">
-              {guideSteps.map((step, i) => (
-                <div key={step.id} className="bg-white border border-gray-200 rounded-xl p-5 hover:border-[#6B5CE7]/30 transition-colors group">
-                  <div className="flex gap-4">
-                    <div className="w-8 h-8 rounded-full bg-[#6B5CE7] text-white flex items-center justify-center text-sm font-bold shrink-0">{step.stepNumber}</div>
-                    <div className="flex-1 min-w-0">
-                      <input value={step.title}
-                        onChange={(e) => setGuideSteps((prev) => prev.map((s, j) => j === i ? { ...s, title: e.target.value } : s))}
-                        className="text-[15px] font-semibold tracking-tight w-full outline-none bg-transparent mb-1 group-hover:bg-gray-50 rounded px-1 -mx-1"
-                      />
-                      <textarea value={step.description}
-                        onChange={(e) => setGuideSteps((prev) => prev.map((s, j) => j === i ? { ...s, description: e.target.value } : s))}
-                        className="text-sm text-gray-500 leading-relaxed w-full outline-none bg-transparent resize-none group-hover:bg-gray-50 rounded px-1 -mx-1"
-                        rows={2}
-                      />
-                      {step.url && <div className="text-[11px] text-gray-300 font-mono mt-1">{step.url}</div>}
-                    </div>
-                    <button onClick={() => setGuideSteps((prev) => prev.filter((_, j) => j !== i))}
-                      className="text-gray-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-1">✕</button>
-                  </div>
-                </div>
-              ))}
+            {/* Action bar */}
+            <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+              <button onClick={downloadSOP} className="px-4 py-2.5 rounded-xl bg-[#5DCAA5] text-white text-sm font-semibold hover:bg-[#0F8A8A]">⬇ Download .md</button>
+              <button onClick={() => { navigator.clipboard.writeText(guideSteps.map(s => `${s.stepNumber}. ${s.title}\n   ${s.description}`).join('\n\n')); }}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600">📋 Copy</button>
+              <button onClick={saveAndShare} disabled={saving}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600">{saving ? '⏳...' : shareUrl ? '✅ Shared!' : '💾 Save & Share'}</button>
+              <button onClick={resetCapture} className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-500 ml-auto">New</button>
             </div>
           </div>
         )}

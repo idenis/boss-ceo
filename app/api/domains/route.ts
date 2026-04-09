@@ -58,8 +58,32 @@ async function checkRDAP(name: string, tld: string): Promise<{ domain: string; t
       });
       clearTimeout(timeout);
 
-      if (res.status === 404) return { domain: `${name}.${tld}`, tld, available: true, source: 'rdap' };
-      if (res.status === 200) return { domain: `${name}.${tld}`, tld, available: false, source: 'rdap' };
+      if (res.status === 200) {
+        // Domain exists — verify by checking response body for registration data
+        try {
+          const body = await res.json();
+          // If it has a handle, name, or events — it's definitely registered
+          if (body.handle || body.ldhName || body.events?.length > 0) {
+            return { domain: `${name}.${tld}`, tld, available: false, source: 'rdap' };
+          }
+        } catch { /* json parse failed — still treat as taken */ }
+        return { domain: `${name}.${tld}`, tld, available: false, source: 'rdap' };
+      }
+
+      if (res.status === 404) {
+        // 404 could mean available OR server error — check body
+        try {
+          const body = await res.text();
+          // If body mentions "not found" or is empty — likely available
+          if (!body || body.includes('not found') || body.includes('No match') || body.length < 50) {
+            return { domain: `${name}.${tld}`, tld, available: true, source: 'rdap' };
+          }
+        } catch { /* */ }
+        // Conservative: mark as unknown rather than falsely available
+        return { domain: `${name}.${tld}`, tld, available: null, source: 'rdap-uncertain' };
+      }
+
+      if (res.status === 429) return { domain: `${name}.${tld}`, tld, available: null, source: 'rdap-ratelimit' };
       return { domain: `${name}.${tld}`, tld, available: null, source: `rdap-${res.status}` };
     } catch {
       if (attempt === 1) return { domain: `${name}.${tld}`, tld, available: null, source: 'rdap-timeout' };
@@ -92,7 +116,23 @@ export async function GET(request: NextRequest) {
     );
     for (let j = 0; j < batchResults.length; j++) {
       const r = batchResults[j];
-      results.push(r.status === 'fulfilled' ? r.value : { domain: `${clean}.${batch[j]}`, tld: batch[j], available: null, source: 'error' });
+      let result = r.status === 'fulfilled' ? r.value : { domain: `${clean}.${batch[j]}`, tld: batch[j], available: null, source: 'error' };
+
+      // DNS verification: if RDAP says available, double-check with DNS
+      if (result.available === true) {
+        try {
+          const dnsRes = await fetch(`https://dns.google/resolve?name=${result.domain}&type=A`, { signal: AbortSignal.timeout(3000) });
+          if (dnsRes.ok) {
+            const dns = await dnsRes.json();
+            if (dns.Answer && dns.Answer.length > 0) {
+              // Domain resolves — it's taken, RDAP was wrong
+              result = { ...result, available: false, source: 'dns-override' };
+            }
+          }
+        } catch { /* DNS check failed — keep RDAP result */ }
+      }
+
+      results.push(result);
     }
   }
 

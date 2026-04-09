@@ -205,6 +205,16 @@ export default function OfficePage() {
               ))}
             </div>
 
+            {/* Quick open in full editor */}
+            <div className="flex gap-2 mb-4">
+              <a href={`${OFFICE_SERVER}/example/editor?fileExt=docx`} target="_blank" rel="noopener"
+                className="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold text-center hover:bg-[#1d4ed8] transition-colors">📄 Open Word Editor</a>
+              <a href={`${OFFICE_SERVER}/example/editor?fileExt=xlsx`} target="_blank" rel="noopener"
+                className="flex-1 py-2.5 rounded-xl bg-[#059669] text-white text-sm font-semibold text-center hover:bg-[#047857] transition-colors">📊 Open Spreadsheet</a>
+              <a href={`${OFFICE_SERVER}/example/editor?fileExt=pptx`} target="_blank" rel="noopener"
+                className="flex-1 py-2.5 rounded-xl bg-[#D85A30] text-white text-sm font-semibold text-center hover:bg-[#b94820] transition-colors">📽️ Open Slides</a>
+            </div>
+
             {/* Upload */}
             <div className="flex gap-2 mb-4">
               <label className="flex-1 py-3 border-2 border-dashed border-gray-200 rounded-xl text-center text-sm text-gray-400 hover:border-[#5DCAA5] hover:text-[#5DCAA5] cursor-pointer transition-colors">
@@ -266,13 +276,15 @@ export default function OfficePage() {
               <button onClick={() => downloadFile(activeFile)} className="text-[10px] text-gray-500 px-2 py-1 rounded border border-gray-200">⬇ Download</button>
               <button onClick={() => { navigator.clipboard.writeText(activeFile.url); alert('File URL copied!'); }}
                 className="text-[10px] text-gray-500 px-2 py-1 rounded border border-gray-200">🔗 Share</button>
+              <a href={`${OFFICE_SERVER}/example/`} target="_blank" rel="noopener"
+                className="text-[10px] text-[#5DCAA5] px-2 py-1 rounded border border-[#5DCAA5]/30 hover:bg-[#5DCAA5]/5">Full Editor ↗</a>
             </div>
           </div>
 
-          {/* OnlyOffice iframe */}
+          {/* OnlyOffice Editor — use the example editor which handles file creation */}
           <div className="flex-1 bg-gray-100">
             <iframe
-              src={OFFICE_SERVER}
+              src={`${OFFICE_SERVER}/example/editor?fileExt=${activeFile.type}`}
               className="w-full h-full border-none"
               allow="clipboard-write; clipboard-read"
             />

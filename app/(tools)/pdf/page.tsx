@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { Button } from '@/components/ui';
+import { Download01, Printer, Plus } from '@untitledui/icons';
 
 export default function PDFPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -42,11 +44,11 @@ export default function PDFPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <div className="max-w-6xl mx-auto px-6 py-6">
         {/* Tabs */}
         <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg">
-          <button onClick={() => setTab('view')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'view' ? 'bg-white shadow-sm' : 'text-gray-500'}`}>📄 View PDF</button>
-          <button onClick={() => setTab('images')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'images' ? 'bg-white shadow-sm' : 'text-gray-500'}`}>🖼 Images to PDF</button>
+          <button onClick={() => setTab('view')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'view' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>View PDF</button>
+          <button onClick={() => setTab('images')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'images' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>Images to PDF</button>
         </div>
 
         {/* View PDF */}
@@ -69,8 +71,8 @@ export default function PDFPage() {
                     <span className="text-gray-400">{file ? formatSize(file.size) : ''}</span>
                   </div>
                   <div className="flex gap-2">
-                    <a href={url} download={file?.name} className="text-xs px-3 py-1.5 rounded-md bg-[#5DCAA5] text-white font-semibold">⬇ Download</a>
-                    <button onClick={() => { setFile(null); setUrl(null); }} className="text-xs px-3 py-1.5 rounded-md border border-gray-200 text-gray-600">New PDF</button>
+                    <Button href={url} color="primary-teal" size="xs" iconLeading={Download01}>Download</Button>
+                    <Button onClick={() => { setFile(null); setUrl(null); }} color="secondary" size="xs">New PDF</Button>
                   </div>
                 </div>
                 <div className="border border-gray-200 rounded-xl overflow-hidden bg-gray-100" style={{ height: '600px' }}>
@@ -100,22 +102,15 @@ export default function PDFPage() {
             )}
 
             <div className="flex gap-2 justify-center">
-              <button onClick={() => imgRef.current?.click()}
-                className="px-6 py-2.5 border border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-[#5DCAA5] transition-colors">
-                + Add Images
-              </button>
+              <Button onClick={() => imgRef.current?.click()} color="secondary" size="md" iconLeading={Plus}>Add Images</Button>
               <input ref={imgRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) addImages(e.target.files); }} />
 
               {images.length > 0 && (
-                <button onClick={() => {
-                  // Create printable HTML and use browser print-to-PDF
+                <Button onClick={() => {
                   const html = `<!DOCTYPE html><html><head><style>@page{margin:0}img{width:100%;page-break-after:always;display:block}</style></head><body>${images.map(img => `<img src="${img.url}">`).join('')}</body></html>`;
                   const w = window.open('', '_blank');
                   if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 500); }
-                }}
-                  className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] transition-colors">
-                  🖨 Print as PDF
-                </button>
+                }} color="primary-teal" size="md" iconLeading={Printer}>Print as PDF</Button>
               )}
             </div>
 

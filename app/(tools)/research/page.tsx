@@ -4,16 +4,28 @@ import { useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAnthropicKey } from '@/lib/use-anthropic-key';
 import { AnthropicBanner } from '@/lib/anthropic-banner';
+import { Button } from '@/components/ui';
+import { Badge, BadgeWithDot } from '@/components/ui';
+import { FeaturedIcon } from '@/components/ui';
+import { SearchLg as Search01, Globe01, BookOpen01, Code02, Microscope } from '@untitledui/icons';
 
-const TEAL = '#5DCAA5';
+function Newspaper01({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={className}>
+      <path d="M4 22h16a2 2 0 002-2V4a2 2 0 00-2-2H8a2 2 0 00-2 2v16a2 2 0 01-2 2zm0 0a2 2 0 01-2-2v-9c0-1.1.9-2 2-2h2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6z" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
 const focusModes = [
-  { id: 'web', label: 'Web', icon: '🌐' },
-  { id: 'academic', label: 'Academic', icon: '📚' },
-  { id: 'news', label: 'News', icon: '📰' },
-  { id: 'code', label: 'Code', icon: '💻' },
-  { id: 'deep', label: 'Deep', icon: '🔬' },
+  { id: 'web', label: 'Web', icon: Globe01 },
+  { id: 'academic', label: 'Academic', icon: BookOpen01 },
+  { id: 'news', label: 'News', icon: Newspaper01 },
+  { id: 'code', label: 'Code', icon: Code02 },
+  { id: 'deep', label: 'Deep', icon: Microscope },
 ];
 
 const modes = [
@@ -90,32 +102,59 @@ export default function ResearchPage() {
       {/* Mode bar */}
       <div className="flex items-center justify-center py-2 gap-1.5">
         {modes.map((m) => (
-          <button key={m.id} onClick={() => setMode(m.id)}
-            className={`text-[11px] font-medium px-3 py-1 rounded-md border transition-colors ${mode === m.id ? 'bg-[#5DCAA5] text-white border-[#5DCAA5]' : 'bg-white text-gray-500 border-gray-200 hover:border-[#5DCAA5]'}`}>
+          <Button
+            key={m.id}
+            size="xs"
+            color={mode === m.id ? 'primary-teal' : 'secondary'}
+            onClick={() => setMode(m.id)}
+          >
             {m.label}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 pb-8">
+      <div className="max-w-5xl mx-auto px-6 pb-8">
         {/* Search */}
         <div className="flex gap-2 bg-white rounded-xl border border-gray-200 p-1.5 shadow-sm">
-          <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()}
-            placeholder="Ask anything..." className="flex-1 outline-none text-[15px] px-3 py-2.5 bg-transparent" />
-          <button onClick={search} disabled={loading}
-            className="bg-[#5DCAA5] text-white rounded-lg px-6 py-2.5 text-sm font-semibold hover:bg-[#0F8A8A] transition-colors disabled:opacity-50">
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && search()}
+            placeholder="Ask anything..."
+            className="flex-1 outline-none text-[15px] px-3 py-2.5 bg-transparent text-gray-900 placeholder:text-gray-400"
+          />
+          <Button
+            color="primary-teal"
+            size="md"
+            onClick={search}
+            isDisabled={loading}
+            isLoading={loading}
+            iconLeading={Search01}
+          >
             {loading ? 'Searching...' : 'Search'}
-          </button>
+          </Button>
         </div>
 
         {/* Focus modes */}
         <div className="flex gap-1.5 mt-3 flex-wrap">
-          {focusModes.map((f) => (
-            <button key={f.id} onClick={() => setFocus(f.id)}
-              className={`text-xs font-medium px-3 py-1.5 rounded-lg border flex items-center gap-1 transition-colors ${focus === f.id ? 'bg-[#E1F5EE] text-[#0F6E56] border-[#5DCAA5]' : 'bg-white text-gray-500 border-gray-200 hover:border-[#5DCAA5]'}`}>
-              {f.icon} {f.label}
-            </button>
-          ))}
+          {focusModes.map((f) => {
+            const IconComp = f.icon;
+            return (
+              <button
+                key={f.id}
+                onClick={() => setFocus(f.id)}
+                className={`text-xs font-medium px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
+                  focus === f.id
+                    ? 'bg-[#E1F5EE] text-[#0F6E56] border-[#5DCAA5]'
+                    : 'bg-white text-gray-500 border-gray-200 hover:border-[#5DCAA5]'
+                }`}
+              >
+                <IconComp className="size-3.5" />
+                {f.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Suggestions */}
@@ -124,9 +163,13 @@ export default function ResearchPage() {
             <p className="text-[13px] text-gray-400 mb-3 font-medium">Try asking:</p>
             <div className="flex flex-col gap-2">
               {suggestions.map((s) => (
-                <button key={s} onClick={() => setQuery(s)}
-                  className="text-left p-3 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:border-[#5DCAA5] hover:bg-[#f0fdf8] transition-colors">
-                  🔍 {s}
+                <button
+                  key={s}
+                  onClick={() => setQuery(s)}
+                  className="text-left p-3 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:border-[#5DCAA5] hover:bg-[#f0fdf8] transition-colors flex items-center gap-2.5"
+                >
+                  <Search01 className="size-4 text-gray-400 shrink-0" />
+                  {s}
                 </button>
               ))}
             </div>
@@ -143,18 +186,24 @@ export default function ResearchPage() {
 
         {/* Results */}
         {results && !loading && (
-          <div className="mt-6">
-            <div className="bg-white rounded-xl border border-gray-200 p-5 mb-4">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-6 h-6 rounded-md bg-[#6B5CE7] flex items-center justify-center text-white text-[11px] font-bold">A</div>
-                <span className="text-[13px] font-semibold text-gray-700">Atlas</span>
-                <span className="text-[11px] text-gray-400">Research Agent</span>
+          <div className="mt-6 flex flex-col lg:flex-row gap-4">
+            {/* Main answer */}
+            <div className="flex-1 min-w-0">
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <FeaturedIcon size="sm" color="purple" theme="dark">
+                    <span className="text-[11px] font-bold">A</span>
+                  </FeaturedIcon>
+                  <span className="text-[13px] font-semibold text-gray-700">Atlas</span>
+                  <Badge color="purple" size="sm">Research Agent</Badge>
+                </div>
+                <div className="text-sm leading-relaxed text-gray-700 whitespace-pre-wrap">{results.answer}</div>
               </div>
-              <div className="text-sm leading-relaxed text-gray-700 whitespace-pre-wrap">{results.answer}</div>
             </div>
 
+            {/* Sources sidebar */}
             {results.sources.length > 0 && (
-              <div>
+              <div className="lg:w-80 shrink-0">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Sources ({results.sources.length})</p>
                 <div className="flex flex-col gap-1.5">
                   {results.sources.slice(0, 8).map((s, i) => (

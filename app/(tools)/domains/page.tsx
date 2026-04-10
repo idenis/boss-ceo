@@ -2,6 +2,9 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { getAllPrices, getCheapest } from '@/lib/domains/pricing';
+import { Button } from '@/components/ui';
+import { BadgeWithDot, Badge } from '@/components/ui';
+import { Globe01, ClockRefresh, Trash01, ChevronDown, ChevronUp } from '@untitledui/icons';
 
 interface DomainResult {
   domain: string;
@@ -90,35 +93,40 @@ export default function DomainsPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-6xl mx-auto px-6 py-6">
         {/* Search */}
         <div className="flex rounded-xl overflow-hidden border-2 border-gray-200 bg-white focus-within:border-[#5DCAA5] transition-colors">
-          <div className="px-4 py-3.5 text-gray-400 text-lg flex items-center">🌐</div>
+          <div className="px-4 py-3.5 text-gray-400 flex items-center">
+            <Globe01 className="size-5" />
+          </div>
           <input
             value={query}
             onChange={(e) => handleInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && search(query)}
             placeholder="Type a domain name..."
-            className="flex-1 outline-none text-[17px] font-medium py-3.5 bg-transparent"
+            className="flex-1 outline-none text-[17px] font-medium py-3.5 bg-transparent text-gray-900 placeholder:text-gray-400"
           />
           {loading && (
             <div className="px-4 flex items-center">
               <div className="w-5 h-5 border-2 border-gray-200 border-t-[#5DCAA5] rounded-full animate-spin" />
             </div>
           )}
-          <button onClick={() => setShowHistory(!showHistory)}
-            className="px-3 text-gray-300 hover:text-gray-500 text-sm">
-            {showHistory ? '✕' : `📋 ${history.length}`}
+          <button
+            onClick={() => setShowHistory(!showHistory)}
+            className="px-3 flex items-center gap-1.5 text-gray-400 hover:text-gray-600 text-xs font-medium"
+          >
+            <ClockRefresh className="size-4" />
+            {history.length > 0 && <span>{history.length}</span>}
           </button>
         </div>
 
         {/* Stats */}
         {results.length > 0 && (
-          <div className="flex gap-3 mt-3 text-xs font-medium">
-            <span className="text-green-600">✓ {available.length} available</span>
-            <span className="text-red-400">✗ {taken.length} taken</span>
-            {unknown.length > 0 && <span className="text-gray-400">? {unknown.length} unknown</span>}
-            <span className="text-gray-300 ml-auto">{total} TLDs · RDAP + DNS verified</span>
+          <div className="flex gap-2 mt-3 flex-wrap items-center">
+            <BadgeWithDot color="success" size="sm">{available.length} available</BadgeWithDot>
+            <BadgeWithDot color="error" size="sm">{taken.length} taken</BadgeWithDot>
+            {unknown.length > 0 && <BadgeWithDot color="gray" size="sm">{unknown.length} unknown</BadgeWithDot>}
+            <span className="text-gray-400 text-xs ml-auto">{total} TLDs · RDAP + DNS</span>
           </div>
         )}
 
@@ -127,7 +135,9 @@ export default function DomainsPage() {
           <div className="mt-3 bg-white border border-gray-200 rounded-xl p-4" style={{ animation: 'slideDown 0.2s var(--ease-out)' }}>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-gray-400 uppercase">Search History ({history.length})</span>
-              {history.length > 0 && <button onClick={clearHistory} className="text-[10px] text-red-400 hover:text-red-600">Clear all</button>}
+              {history.length > 0 && (
+                <Button size="xs" color="destructive-tertiary" iconLeading={Trash01} onClick={clearHistory}>Clear all</Button>
+              )}
             </div>
             {history.length === 0 ? (
               <div className="text-xs text-gray-400 text-center py-4">No search history yet</div>
@@ -164,16 +174,22 @@ export default function DomainsPage() {
                     <div className="flex items-center gap-2.5">
                       <div className="w-2.5 h-2.5 rounded-full bg-[#5DCAA5]" />
                       <span className="text-[15px] font-semibold font-mono text-gray-900">{r.domain}</span>
-                      {r.manualOverride && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600">manual</span>}
+                      {r.manualOverride && <Badge color="warning" size="sm">manual</Badge>}
                     </div>
                     <div className="flex items-center gap-2">
                       {best && <span className="text-xs font-semibold text-[#0F8A8A]">from ${best.price}/yr</span>}
-                      <button onClick={() => overrideDomain(r.domain, false)}
-                        className="text-[10px] text-gray-300 hover:text-red-400 px-1 py-0.5 rounded" title="Mark as taken">✗</button>
-                      <a href={best?.url || `https://www.cloudflare.com/products/registrar/?domain=${r.domain}`} target="_blank" rel="noopener"
-                        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-[#5DCAA5] text-white hover:bg-[#0F8A8A] transition-colors">
+                      <button
+                        onClick={() => overrideDomain(r.domain, false)}
+                        className="text-[10px] text-gray-300 hover:text-red-400 px-1 py-0.5 rounded"
+                        title="Mark as taken"
+                      >✗</button>
+                      <Button
+                        size="xs"
+                        color="primary-teal"
+                        href={best?.url || `https://www.cloudflare.com/products/registrar/?domain=${r.domain}`}
+                      >
                         Get →
-                      </a>
+                      </Button>
                     </div>
                   </div>
                   {/* Price comparison — all registrars sorted by price */}
@@ -202,19 +218,16 @@ export default function DomainsPage() {
                 <div className="flex items-center gap-2.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
                   <span className="text-[14px] font-mono text-gray-400 line-through">{r.domain}</span>
-                  {r.manualOverride && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600">manual</span>}
-                  {r.source === 'dns-override' && <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-500">dns verified</span>}
-                  <span className="text-[9px] text-gray-300">{r.source}</span>
+                  {r.manualOverride && <Badge color="warning" size="sm">manual</Badge>}
+                  {r.source === 'dns-override' && <Badge color="blue" size="sm">dns verified</Badge>}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => overrideDomain(r.domain, true)}
-                    className="text-[10px] text-gray-300 hover:text-green-500 px-1.5 py-0.5 rounded border border-transparent hover:border-green-200" title="Mark as available">
-                    ✓
-                  </button>
-                  <a href={`https://who.is/whois/${r.domain}`} target="_blank" rel="noopener"
-                    className="text-[10px] text-gray-400 px-2 py-1 rounded border border-gray-200 hover:bg-gray-50">
-                    WHOIS
-                  </a>
+                  <button
+                    onClick={() => overrideDomain(r.domain, true)}
+                    className="text-[10px] text-gray-300 hover:text-green-500 px-1.5 py-0.5 rounded border border-transparent hover:border-green-200"
+                    title="Mark as available"
+                  >✓</button>
+                  <Button size="xs" color="secondary" href={`https://who.is/whois/${r.domain}`}>WHOIS</Button>
                 </div>
               </div>
             ))}
@@ -233,14 +246,17 @@ export default function DomainsPage() {
                   <span className="text-[9px] text-gray-300">{r.source}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => overrideDomain(r.domain, true)}
-                    className="text-[10px] text-green-500 px-1.5 py-0.5 rounded border border-green-200 hover:bg-green-50" title="Mark as available">✓</button>
-                  <button onClick={() => overrideDomain(r.domain, false)}
-                    className="text-[10px] text-red-400 px-1.5 py-0.5 rounded border border-red-200 hover:bg-red-50" title="Mark as taken">✗</button>
-                  <a href={`https://who.is/whois/${r.domain}`} target="_blank" rel="noopener"
-                    className="text-[10px] text-gray-400 px-2 py-1 rounded border border-gray-200 hover:bg-gray-50">
-                    WHOIS
-                  </a>
+                  <button
+                    onClick={() => overrideDomain(r.domain, true)}
+                    className="text-[10px] text-green-500 px-1.5 py-0.5 rounded border border-green-200 hover:bg-green-50"
+                    title="Mark as available"
+                  >✓</button>
+                  <button
+                    onClick={() => overrideDomain(r.domain, false)}
+                    className="text-[10px] text-red-400 px-1.5 py-0.5 rounded border border-red-200 hover:bg-red-50"
+                    title="Mark as taken"
+                  >✗</button>
+                  <Button size="xs" color="secondary" href={`https://who.is/whois/${r.domain}`}>WHOIS</Button>
                 </div>
               </div>
             ))}
@@ -252,31 +268,43 @@ export default function DomainsPage() {
           <div className="mt-6 bg-gradient-to-r from-[#5DCAA5]/5 to-[#6B5CE7]/5 border border-[#5DCAA5]/10 rounded-xl p-4 text-center">
             <div className="text-sm font-semibold mb-1">Looking for the perfect domain?</div>
             <div className="text-xs text-gray-500 mb-3">BOSS Enterprise on Cintrico includes bulk domain checking, WHOIS monitoring, auto-renewal alerts, and domain portfolio management.</div>
-            <a href="https://cintrico.com" target="_blank" rel="noopener"
-              className="text-xs font-semibold text-white bg-[#5DCAA5] px-4 py-1.5 rounded-lg hover:bg-[#0F8A8A] transition-colors inline-block">
+            <Button size="sm" color="primary-teal" href="https://cintrico.com">
               Explore Enterprise →
-            </a>
+            </Button>
           </div>
         )}
 
         {/* Empty state */}
         {!query && !showHistory && (
           <div className="text-center pt-12 text-gray-400">
-            <div className="text-5xl mb-3">🌐</div>
-            <div className="text-[15px] font-medium">Search domains instantly</div>
-            <div className="text-[13px] mt-1 text-gray-300">RDAP + DNS verification · 200+ TLDs</div>
+            <div className="flex justify-center mb-3">
+              <div className="w-14 h-14 rounded-2xl bg-[#5DCAA5]/10 flex items-center justify-center">
+                <Globe01 className="size-7 text-[#5DCAA5]" />
+              </div>
+            </div>
+            <div className="text-[15px] font-medium text-gray-700">Search domains instantly</div>
+            <div className="text-[13px] mt-1 text-gray-400">RDAP + DNS verification · 200+ TLDs</div>
             <div className="flex gap-1.5 justify-center flex-wrap mt-4">
               {['cintrico', 'bosshq', 'agentflow', 'studioai', 'nextera'].map((s) => (
-                <button key={s} onClick={() => { setQuery(s); search(s); }}
-                  className="text-[13px] px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white font-mono text-gray-500 hover:border-[#5DCAA5] transition-colors">
+                <button
+                  key={s}
+                  onClick={() => { setQuery(s); search(s); }}
+                  className="text-[13px] px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white font-mono text-gray-500 hover:border-[#5DCAA5] transition-colors"
+                >
                   {s}
                 </button>
               ))}
             </div>
             {history.length > 0 && (
-              <button onClick={() => setShowHistory(true)} className="text-xs text-[#5DCAA5] mt-4 hover:underline">
-                📋 View {history.length} previous searches
-              </button>
+              <Button
+                color="link-color"
+                size="sm"
+                iconLeading={ClockRefresh}
+                className="mt-4"
+                onClick={() => setShowHistory(true)}
+              >
+                View {history.length} previous searches
+              </Button>
             )}
           </div>
         )}

@@ -2,7 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/components/ui';
+import { Download01, Trash01 } from '@untitledui/icons';
 
+// Direct Fly.io URL for iframe embeds (bypasses Cloudflare Access gate)
+// office.boss.ceo is auth-gated via Cloudflare Access — direct visitors get redirected to boss.ceo/office
 const OFFICE_SERVER = 'https://boss-office.fly.dev';
 const BUCKET = 'office';
 
@@ -181,7 +185,7 @@ export default function OfficePage() {
           <div className="text-5xl mb-4">📄</div>
           <h2 className="text-xl font-bold mb-2">BOSS Office</h2>
           <p className="text-gray-500 text-sm mb-4">Create and edit documents, spreadsheets, and presentations.</p>
-          <a href="/settings" className="text-sm font-semibold text-white bg-[#5DCAA5] px-6 py-2.5 rounded-lg hover:bg-[#0F8A8A]">Sign in to start</a>
+          <Button href="/settings" color="primary-teal" size="md">Sign in to start</Button>
         </div>
       </div>
     );
@@ -191,7 +195,7 @@ export default function OfficePage() {
     <div className="h-full flex flex-col overflow-hidden">
       {view === 'files' && (
         <div className="flex-1 overflow-auto">
-          <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="max-w-screen-xl mx-auto px-6 py-6">
             {/* Create new */}
             <div className="grid grid-cols-3 gap-3 mb-6">
               {DOC_TYPES.map(d => (
@@ -207,12 +211,9 @@ export default function OfficePage() {
 
             {/* Quick open in full editor */}
             <div className="flex gap-2 mb-4">
-              <a href={`${OFFICE_SERVER}/example/editor?fileExt=docx`} target="_blank" rel="noopener"
-                className="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold text-center hover:bg-[#1d4ed8] transition-colors">📄 Open Word Editor</a>
-              <a href={`${OFFICE_SERVER}/example/editor?fileExt=xlsx`} target="_blank" rel="noopener"
-                className="flex-1 py-2.5 rounded-xl bg-[#059669] text-white text-sm font-semibold text-center hover:bg-[#047857] transition-colors">📊 Open Spreadsheet</a>
-              <a href={`${OFFICE_SERVER}/example/editor?fileExt=pptx`} target="_blank" rel="noopener"
-                className="flex-1 py-2.5 rounded-xl bg-[#D85A30] text-white text-sm font-semibold text-center hover:bg-[#b94820] transition-colors">📽️ Open Slides</a>
+              <Button href={`${OFFICE_SERVER}/example/editor?fileExt=docx`} color="primary" size="md" className="flex-1 text-center">Open Word Editor</Button>
+              <Button href={`${OFFICE_SERVER}/example/editor?fileExt=xlsx`} color="primary-teal" size="md" className="flex-1 text-center">Open Spreadsheet</Button>
+              <Button href={`${OFFICE_SERVER}/example/editor?fileExt=pptx`} color="secondary" size="md" className="flex-1 text-center">Open Slides</Button>
             </div>
 
             {/* Upload */}
@@ -250,8 +251,8 @@ export default function OfficePage() {
                         </div>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => downloadFile(f)} className="text-[10px] text-gray-400 px-2 py-1 rounded border border-gray-200 hover:bg-gray-50">⬇</button>
-                        <button onClick={() => deleteFile(f)} className="text-[10px] text-red-400 px-2 py-1 rounded border border-red-200 hover:bg-red-50">🗑</button>
+                        <Button onClick={() => downloadFile(f)} color="secondary" size="xs" iconLeading={Download01} />
+                        <Button onClick={() => deleteFile(f)} color="destructive-tertiary" size="xs" iconLeading={Trash01} />
                       </div>
                     </div>
                   );
@@ -259,7 +260,7 @@ export default function OfficePage() {
               </div>
             )}
 
-            <p className="text-[10px] text-gray-300 text-center mt-6">BOSS Office · Powered by OnlyOffice (AGPL)</p>
+            <p className="text-[10px] text-gray-300 text-center mt-6">BOSS Office by Cintrico</p>
           </div>
         </div>
       )}
@@ -269,15 +270,13 @@ export default function OfficePage() {
           {/* Editor toolbar */}
           <div className="flex items-center justify-between px-3 py-1.5 bg-white border-b border-gray-200 shrink-0">
             <div className="flex items-center gap-2">
-              <button onClick={() => { setView('files'); setActiveFile(null); }} className="text-xs text-gray-500 hover:text-gray-700">← Back</button>
+              <Button onClick={() => { setView('files'); setActiveFile(null); }} color="tertiary" size="xs">← Back</Button>
               <span className="text-sm font-semibold">{activeFile.name}</span>
             </div>
             <div className="flex gap-1.5">
-              <button onClick={() => downloadFile(activeFile)} className="text-[10px] text-gray-500 px-2 py-1 rounded border border-gray-200">⬇ Download</button>
-              <button onClick={() => { navigator.clipboard.writeText(activeFile.url); alert('File URL copied!'); }}
-                className="text-[10px] text-gray-500 px-2 py-1 rounded border border-gray-200">🔗 Share</button>
-              <a href={`${OFFICE_SERVER}/example/`} target="_blank" rel="noopener"
-                className="text-[10px] text-[#5DCAA5] px-2 py-1 rounded border border-[#5DCAA5]/30 hover:bg-[#5DCAA5]/5">Full Editor ↗</a>
+              <Button onClick={() => downloadFile(activeFile)} color="secondary" size="xs" iconLeading={Download01}>Download</Button>
+              <Button onClick={() => { navigator.clipboard.writeText(activeFile.url); alert('File URL copied!'); }} color="secondary" size="xs">Share</Button>
+              <Button href={`${OFFICE_SERVER}/example/editor?fileExt=${activeFile.type}`} color="link-color" size="xs">Open in New Tab ↗</Button>
             </div>
           </div>
 
@@ -291,7 +290,7 @@ export default function OfficePage() {
           </div>
 
           <div className="text-[9px] text-gray-300 text-center py-1 bg-white border-t border-gray-100">
-            BOSS Office · Powered by OnlyOffice (AGPL) · {activeFile.type.toUpperCase()}
+            BOSS Office by Cintrico · {activeFile.type.toUpperCase()}
           </div>
         </div>
       )}

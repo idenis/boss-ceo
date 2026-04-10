@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { Button, Badge, Input, Textarea } from '@/components/ui';
+import { Download01, SearchSm, Plus, Copy01, Trash01 } from '@untitledui/icons';
 
 function parseCSV(text: string): string[][] {
   const rows: string[][] = [];
@@ -104,20 +106,17 @@ export default function CSVPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-6xl mx-auto px-4 py-6">
+      <div className="max-w-screen-xl mx-auto px-6 py-6">
         {data.length === 0 ? (
           /* Input mode */
           <div>
-            <textarea value={raw} onChange={(e) => setRaw(e.target.value)}
+            <Textarea value={raw} onChange={(e) => setRaw(e.target.value)}
               placeholder="Paste CSV data here (comma or tab separated)..."
-              rows={12} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none mb-3" />
+              rows={12} textareaClassName="font-mono text-sm resize-none" wrapperClassName="mb-3" />
             <div className="flex gap-2 justify-center">
-              <button onClick={() => parseAndSet(raw)} disabled={!raw.trim()}
-                className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] transition-colors disabled:opacity-40">
-                View as Table
-              </button>
-              <label className="px-6 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer">
-                📁 Open File
+              <Button onClick={() => parseAndSet(raw)} isDisabled={!raw.trim()} color="primary-teal" size="md">View as Table</Button>
+              <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-white px-3.5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-gray-300 ring-inset hover:bg-gray-50 transition-all">
+                Open File
                 <input type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={(e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); }} />
               </label>
             </div>
@@ -127,17 +126,17 @@ export default function CSVPage() {
           <div>
             {/* Toolbar */}
             <div className="flex items-center gap-2 mb-3 flex-wrap">
-              <input value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search..." className="px-3 py-1.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] w-48" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search..." icon={SearchSm} size="sm" wrapperClassName="w-48" />
               <label className="flex items-center gap-1.5 text-xs text-gray-500">
                 <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> Header row
               </label>
               <div className="ml-auto flex gap-1.5">
-                <button onClick={addRow} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">+ Row</button>
-                <button onClick={addCol} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">+ Col</button>
-                <button onClick={exportCSV} className="text-xs px-3 py-1 rounded bg-[#5DCAA5] text-white font-semibold">⬇ Export</button>
-                <button onClick={() => { navigator.clipboard.writeText(toCSV(data)); }} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">📋</button>
-                <button onClick={() => { setData([]); setRaw(''); }} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">New</button>
+                <Button onClick={addRow} color="secondary" size="xs" iconLeading={Plus}>Row</Button>
+                <Button onClick={addCol} color="secondary" size="xs" iconLeading={Plus}>Col</Button>
+                <Button onClick={exportCSV} color="primary-teal" size="xs" iconLeading={Download01}>Export</Button>
+                <Button onClick={() => { navigator.clipboard.writeText(toCSV(data)); }} color="secondary" size="xs" iconLeading={Copy01}>Copy</Button>
+                <Button onClick={() => { setData([]); setRaw(''); }} color="tertiary" size="xs">New</Button>
               </div>
             </div>
 

@@ -8,6 +8,11 @@ import { uploadVideo, saveSOP, listCaptures, deleteCapture, setShareExpiry, upda
 import type { CaptureMode, CaptureStatus, CaptureEvent, GuideStep } from '@/lib/capture/types';
 import VideoEditor from '@/components/capture/VideoEditor';
 import StepEditor from '@/components/capture/StepEditor';
+import { Button } from '@/components/ui';
+import { Badge, BadgeWithDot } from '@/components/ui';
+import { Select } from '@/components/ui';
+import { Input, Textarea } from '@/components/ui';
+import { VideoRecorder, Microphone01, StopCircle, Share06, Download01, Trash01 } from '@untitledui/icons';
 
 type Tab = 'capture' | 'library' | 'settings';
 type ShareExpiry = '1h' | '24h' | '7d' | '30d' | 'never';
@@ -401,15 +406,15 @@ export default function CapturePage() {
 
   return (
     <div className="h-full overflow-auto bg-[#FAFAF8]">
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-5xl mx-auto px-6 py-6">
 
         {/* Top tabs — Capture / Library / Settings */}
         {status === 'idle' && !videoUrl && guideSteps.length === 0 && (
-          <div className="flex gap-1 mb-4 bg-gray-100 p-0.5 rounded-lg text-xs">
+          <div className="flex gap-1 mb-4 bg-gray-100 p-0.5 rounded-lg">
             {(['capture', 'library', 'settings'] as Tab[]).map((t) => (
               <button key={t} onClick={() => setTab(t)}
-                className={`flex-1 py-2 rounded-md font-medium transition-colors capitalize ${tab === t ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                {t === 'capture' ? '🎬 Capture' : t === 'library' ? `📁 Library (${savedCaptures.length})` : '⚙️ Settings'}
+                className={`flex-1 py-2 rounded-md text-xs font-medium transition-colors capitalize ${tab === t ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
+                {t === 'capture' ? 'Capture' : t === 'library' ? `Library (${savedCaptures.length})` : 'Settings'}
               </button>
             ))}
           </div>
@@ -423,7 +428,7 @@ export default function CapturePage() {
             <div className="space-y-3">
               {/* Audio */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">🎤 Microphone</div><div className="text-xs text-gray-400">Record audio from your microphone</div></div>
+                <div><div className="text-sm font-semibold">Microphone</div><div className="text-xs text-gray-400">Record audio from your microphone</div></div>
                 <button onClick={() => setAudioEnabled(!audioEnabled)}
                   className={`w-11 h-6 rounded-full transition-colors relative ${audioEnabled ? 'bg-[#5DCAA5]' : 'bg-gray-200'}`}>
                   <div className={`w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-all ${audioEnabled ? 'left-5.5' : 'left-0.5'}`} style={{ left: audioEnabled ? 22 : 2 }} />
@@ -432,7 +437,7 @@ export default function CapturePage() {
 
               {/* Camera */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">📹 Camera overlay</div><div className="text-xs text-gray-400">Show webcam in corner of recording</div></div>
+                <div><div className="text-sm font-semibold">Camera overlay</div><div className="text-xs text-gray-400">Show webcam in corner of recording</div></div>
                 <button onClick={() => setCameraEnabled(!cameraEnabled)}
                   className={`w-11 h-6 rounded-full transition-colors relative ${cameraEnabled ? 'bg-[#5DCAA5]' : 'bg-gray-200'}`}>
                   <div className={`w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-all`} style={{ left: cameraEnabled ? 22 : 2 }} />
@@ -441,56 +446,52 @@ export default function CapturePage() {
 
               {/* Resolution */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">📐 Resolution</div><div className="text-xs text-gray-400">Video capture quality</div></div>
-                <select value={resolution} onChange={(e) => setResolution(e.target.value)}
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none">
+                <div><div className="text-sm font-semibold">Resolution</div><div className="text-xs text-gray-400">Video capture quality</div></div>
+                <Select value={resolution} onChange={(e) => setResolution(e.target.value)} className="w-32">
                   <option value="720">720p</option>
                   <option value="1080">1080p</option>
                   <option value="1440">1440p</option>
                   <option value="2160">4K</option>
-                </select>
+                </Select>
               </div>
 
               {/* Frame rate */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">🎞 Frame rate</div><div className="text-xs text-gray-400">Frames per second</div></div>
-                <select value={frameRate} onChange={(e) => setFrameRate(Number(e.target.value))}
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none">
+                <div><div className="text-sm font-semibold">Frame rate</div><div className="text-xs text-gray-400">Frames per second</div></div>
+                <Select value={frameRate} onChange={(e) => setFrameRate(Number(e.target.value))} className="w-32">
                   <option value={15}>15 fps</option>
                   <option value={24}>24 fps</option>
                   <option value={30}>30 fps</option>
                   <option value={60}>60 fps</option>
-                </select>
+                </Select>
               </div>
 
               {/* Countdown */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">⏱ Countdown</div><div className="text-xs text-gray-400">Delay before recording starts</div></div>
-                <select value={countdown} onChange={(e) => setCountdown(Number(e.target.value))}
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none">
+                <div><div className="text-sm font-semibold">Countdown</div><div className="text-xs text-gray-400">Delay before recording starts</div></div>
+                <Select value={countdown} onChange={(e) => setCountdown(Number(e.target.value))} className="w-32">
                   <option value={0}>None</option>
                   <option value={3}>3 seconds</option>
                   <option value={5}>5 seconds</option>
                   <option value={10}>10 seconds</option>
-                </select>
+                </Select>
               </div>
 
               {/* Default share expiry */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">🔗 Default share expiry</div><div className="text-xs text-gray-400">How long share links stay active</div></div>
-                <select value={defaultExpiry} onChange={(e) => setDefaultExpiry(e.target.value as ShareExpiry)}
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none">
+                <div><div className="text-sm font-semibold">Default share expiry</div><div className="text-xs text-gray-400">How long share links stay active</div></div>
+                <Select value={defaultExpiry} onChange={(e) => setDefaultExpiry(e.target.value as ShareExpiry)} className="w-36">
                   <option value="1h">1 hour</option>
                   <option value="24h">24 hours</option>
                   <option value="7d">7 days</option>
                   <option value="30d">30 days</option>
                   <option value="never">Never expire</option>
-                </select>
+                </Select>
               </div>
 
               {/* Auto-save */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
-                <div><div className="text-sm font-semibold">💾 Auto-save</div><div className="text-xs text-gray-400">Automatically save recordings to cloud</div></div>
+                <div><div className="text-sm font-semibold">Auto-save</div><div className="text-xs text-gray-400">Automatically save recordings to cloud</div></div>
                 <button onClick={() => setAutoSave(!autoSave)}
                   className={`w-11 h-6 rounded-full transition-colors relative ${autoSave ? 'bg-[#5DCAA5]' : 'bg-gray-200'}`}>
                   <div className="w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-all" style={{ left: autoSave ? 22 : 2 }} />
@@ -507,7 +508,9 @@ export default function CapturePage() {
 
             {savedCaptures.length === 0 ? (
               <div className="text-center py-12 text-gray-400">
-                <div className="text-4xl mb-3">📁</div>
+                <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
+                  <VideoRecorder className="size-6 text-gray-400" />
+                </div>
                 <div className="text-sm">No captures yet. Record something!</div>
               </div>
             ) : (
@@ -539,17 +542,17 @@ export default function CapturePage() {
 
                       {/* Action buttons */}
                       <div className="flex gap-1.5 flex-wrap">
-                        <a href={`/capture/view/${c.id}`} className="text-xs font-semibold text-[#5DCAA5] hover:text-[#0F8A8A] px-2 py-1 rounded border border-gray-200 hover:border-[#5DCAA5]">View</a>
-                        <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/capture/view/${c.id}`); }}
-                          className="text-xs font-semibold text-gray-500 px-2 py-1 rounded border border-gray-200 hover:border-gray-300">📋 Full Link</button>
-                        <button onClick={() => { setShareModalId(c.id); setShareModalExpiry(defaultExpiry); }}
-                          className="text-xs font-semibold text-[#6B5CE7] px-2 py-1 rounded border border-gray-200 hover:border-[#6B5CE7]">🔗 Short Link</button>
-                        <button onClick={() => togglePublic(c.id, c.is_public)}
-                          className={`text-xs font-semibold px-2 py-1 rounded border ${c.is_public ? 'text-green-600 border-green-200' : 'text-red-400 border-red-200'}`}>
-                          {c.is_public ? '🌐 Public' : '🔒 Private'}
-                        </button>
-                        <button onClick={async () => { if (confirm('Delete this capture?')) { await deleteCapture(c.id); setSavedCaptures((p) => p.filter((x: any) => x.id !== c.id)); } }}
-                          className="text-xs font-semibold text-red-400 px-2 py-1 rounded border border-red-200 hover:bg-red-50">🗑 Delete</button>
+                        <Button href={`/capture/view/${c.id}`} color="secondary" size="xs">View</Button>
+                        <Button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/capture/view/${c.id}`); }}
+                          color="secondary" size="xs">Full Link</Button>
+                        <Button onClick={() => { setShareModalId(c.id); setShareModalExpiry(defaultExpiry); }}
+                          color="secondary" size="xs" iconLeading={Share06}>Short Link</Button>
+                        <Button onClick={() => togglePublic(c.id, c.is_public)}
+                          color={c.is_public ? 'secondary' : 'tertiary'} size="xs">
+                          {c.is_public ? 'Public' : 'Private'}
+                        </Button>
+                        <Button onClick={async () => { if (confirm('Delete this capture?')) { await deleteCapture(c.id); setSavedCaptures((p) => p.filter((x: any) => x.id !== c.id)); } }}
+                          color="destructive-tertiary" size="xs" iconLeading={Trash01}>Delete</Button>
                       </div>
                     </div>
                   );
@@ -580,11 +583,10 @@ export default function CapturePage() {
                   </div>
 
                   <div className="flex gap-2">
-                    <button onClick={() => { setShareModalId(null); setGeneratedLink(null); }} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-                    <button onClick={() => generateShortLink(shareModalId, shareModalExpiry)} disabled={generatingLink}
-                      className="flex-1 py-2.5 rounded-lg bg-[#5DCAA5] text-white text-sm font-bold hover:bg-[#0F8A8A] disabled:opacity-50">
-                      {generatingLink ? 'Generating...' : 'Generate Link'}
-                    </button>
+                    <Button onClick={() => { setShareModalId(null); setGeneratedLink(null); }} color="secondary" size="md" className="flex-1">Cancel</Button>
+                    <Button onClick={() => generateShortLink(shareModalId, shareModalExpiry)} color="primary-teal" size="md" isLoading={generatingLink} className="flex-1">
+                      Generate Link
+                    </Button>
                   </div>
                 </>
               ) : (
@@ -596,10 +598,9 @@ export default function CapturePage() {
                   {/* Link display + copy */}
                   <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 mb-4">
                     <span className="flex-1 text-sm font-mono text-[#0F8A8A] truncate">{generatedLink}</span>
-                    <button onClick={() => { navigator.clipboard.writeText(generatedLink); }}
-                      className="text-xs font-semibold text-white bg-[#5DCAA5] px-3 py-1.5 rounded-md hover:bg-[#0F8A8A] shrink-0">
-                      📋 Copy
-                    </button>
+                    <Button onClick={() => { navigator.clipboard.writeText(generatedLink); }} color="primary-teal" size="xs" className="shrink-0">
+                      Copy
+                    </Button>
                   </div>
 
                   {/* QR Code */}
@@ -613,22 +614,18 @@ export default function CapturePage() {
 
                   {/* Share options */}
                   <div className="flex gap-2 mb-4">
-                    <button onClick={() => { navigator.clipboard.writeText(generatedLink); }}
-                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50">
-                      📋 Copy Link
-                    </button>
-                    <a href={`mailto:?subject=Check this out&body=${encodeURIComponent(generatedLink)}`}
-                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 text-center">
-                      📧 Email
-                    </a>
-                    <a href={`https://wa.me/?text=${encodeURIComponent(generatedLink)}`} target="_blank" rel="noopener"
-                      className="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 text-center">
-                      💬 WhatsApp
-                    </a>
+                    <Button onClick={() => { navigator.clipboard.writeText(generatedLink); }} color="secondary" size="sm" className="flex-1">
+                      Copy Link
+                    </Button>
+                    <Button href={`mailto:?subject=Check this out&body=${encodeURIComponent(generatedLink)}`} color="secondary" size="sm" className="flex-1 text-center">
+                      Email
+                    </Button>
+                    <Button href={`https://wa.me/?text=${encodeURIComponent(generatedLink)}`} color="secondary" size="sm" className="flex-1 text-center">
+                      WhatsApp
+                    </Button>
                   </div>
 
-                  <button onClick={() => { setShareModalId(null); setGeneratedLink(null); }}
-                    className="w-full py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Done</button>
+                  <Button onClick={() => { setShareModalId(null); setGeneratedLink(null); }} color="secondary" size="md" className="w-full">Done</Button>
                 </>
               )}
             </div>
@@ -640,56 +637,58 @@ export default function CapturePage() {
           <>
             <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg">
               <button onClick={() => setMode('video')}
-                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'video' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                🎥 Record
+                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'video' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
+                <VideoRecorder className="size-4 shrink-0" /> Record
               </button>
               <button onClick={() => setMode('guide')}
-                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'guide' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                📘 Capture Steps
+                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'guide' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
+                <Microphone01 className="size-4 shrink-0" /> Capture Steps
               </button>
               <button onClick={() => setMode('generate')}
-                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'generate' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
-                ✨ AI Generate
+                className={`flex-1 py-2.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2 ${mode === 'generate' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
+                <span className="text-base leading-none">✨</span> AI Generate
               </button>
             </div>
 
             {/* Video mode idle */}
             {mode === 'video' && (
               <div className="text-center pt-4">
-                <div className="w-20 h-20 rounded-2xl bg-[#C026A6]/10 flex items-center justify-center text-4xl mx-auto mb-6">🎥</div>
+                <div className="w-20 h-20 rounded-2xl bg-[#0F8A8A]/10 flex items-center justify-center mx-auto mb-6">
+                  <VideoRecorder className="size-9 text-[#0F8A8A]" />
+                </div>
                 <h2 className="text-xl font-bold tracking-tight mb-2">Screen Recording</h2>
                 <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">Record your screen, camera, and microphone. Download or share instantly.</p>
 
                 <div className="flex items-center justify-center gap-3 mb-6">
                   <button onClick={() => setAudioEnabled(!audioEnabled)}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${audioEnabled ? 'bg-[#5DCAA5]/10 border-[#5DCAA5] text-[#0F8A8A]' : 'border-gray-200 text-gray-400'}`}>
-                    {audioEnabled ? '🎤 Mic On' : '🔇 Mic Off'}
+                    <Microphone01 className="size-4" /> {audioEnabled ? 'Mic On' : 'Mic Off'}
                   </button>
                   <button onClick={() => setCameraEnabled(!cameraEnabled)}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${cameraEnabled ? 'bg-[#6B5CE7]/10 border-[#6B5CE7] text-[#534AB7]' : 'border-gray-200 text-gray-400'}`}>
-                    📹 Camera {cameraEnabled ? 'On' : 'Off'}
+                    <VideoRecorder className="size-4" /> Camera {cameraEnabled ? 'On' : 'Off'}
                   </button>
                 </div>
 
-                <button onClick={startVideoRecording}
-                  className="inline-flex items-center gap-2 px-10 py-3.5 rounded-xl bg-red-500 text-white font-bold text-base hover:bg-red-600 active:scale-95 transition-all shadow-lg shadow-red-500/20">
-                  <div className="w-3 h-3 rounded-full bg-white animate-pulse" />
+                <Button onClick={startVideoRecording} color="destructive" size="xl"
+                  iconLeading={() => <div className="w-3 h-3 rounded-full bg-white animate-pulse" />}>
                   Start Recording
-                </button>
+                </Button>
               </div>
             )}
 
             {/* Guide mode idle */}
             {mode === 'guide' && (
               <div className="text-center pt-4">
-                <div className="w-20 h-20 rounded-2xl bg-[#6B5CE7]/10 flex items-center justify-center text-4xl mx-auto mb-6">📘</div>
+                <div className="w-20 h-20 rounded-2xl bg-[#6B5CE7]/10 flex items-center justify-center mx-auto mb-6">
+                  <Microphone01 className="size-9 text-[#6B5CE7]" />
+                </div>
                 <h2 className="text-xl font-bold tracking-tight mb-2">Step-by-Step Guide</h2>
                 <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">Walk through a process and AI will generate a professional SOP document. Click &quot;Add Step&quot; at each action.</p>
 
-                <button onClick={startGuideCapture}
-                  className="inline-flex items-center gap-2 px-10 py-3.5 rounded-xl bg-[#6B5CE7] text-white font-bold text-base hover:bg-[#534AB7] active:scale-95 transition-all shadow-lg shadow-[#6B5CE7]/20">
-                  📘 Start Guide Capture
-                </button>
+                <Button onClick={startGuideCapture} color="primary" size="xl" iconLeading={Microphone01}>
+                  Start Guide Capture
+                </Button>
 
                 <div className="mt-8 bg-white border border-gray-200 rounded-xl p-5 text-left max-w-md mx-auto">
                   <h3 className="text-sm font-semibold mb-3">How it works:</h3>
@@ -717,9 +716,9 @@ export default function CapturePage() {
                 {/* Topic input */}
                 <div className="mb-4">
                   <label className="text-xs font-semibold text-gray-500 mb-1.5 block">What process do you want to document?</label>
-                  <textarea value={genTopic} onChange={(e) => setGenTopic(e.target.value)}
+                  <Textarea value={genTopic} onChange={(e) => setGenTopic(e.target.value)}
                     placeholder="e.g., How to set up a Vercel deployment with custom domain&#10;How to create a new React component with Tailwind&#10;How to onboard a new employee in BOSS"
-                    rows={3} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-[#5DCAA5] resize-y" />
+                    rows={3} />
                 </div>
 
                 {/* Quick templates */}
@@ -745,19 +744,18 @@ export default function CapturePage() {
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   <div>
                     <label className="text-xs font-semibold text-gray-500 mb-1 block">Audience (optional)</label>
-                    <input value={genAudience} onChange={(e) => setGenAudience(e.target.value)}
+                    <Input value={genAudience} onChange={(e) => setGenAudience(e.target.value)}
                       placeholder="e.g., developers, new employees, clients"
-                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
+                      size="sm" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-gray-500 mb-1 block">Style</label>
-                    <select value={genStyle} onChange={(e) => setGenStyle(e.target.value as any)}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none">
+                    <Select value={genStyle} onChange={(e) => setGenStyle(e.target.value as any)}>
                       <option value="walkthrough">Walkthrough (visual, step-by-step)</option>
                       <option value="tutorial">Tutorial (educational, with explanations)</option>
                       <option value="sop">SOP (formal, enterprise-grade)</option>
                       <option value="checklist">Checklist (concise, checkable items)</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -778,24 +776,28 @@ export default function CapturePage() {
                   </label>
                 </div>
 
-                <button onClick={handleGenerate} disabled={!genTopic.trim() || generating}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#6B5CE7] to-[#5DCAA5] text-white font-bold text-base hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-40">
-                  {generating ? '✨ Generating guide...' : '✨ Generate Step-by-Step Guide'}
-                </button>
+                <Button onClick={handleGenerate} color="primary" size="xl" isLoading={generating}
+                  isDisabled={!genTopic.trim() || generating} className="w-full">
+                  {generating ? 'Generating guide...' : 'Generate Step-by-Step Guide'}
+                </Button>
               </div>
             )}
 
         {/* ── Recording state (Video) ────────────────────── */}
-        {status === 'recording' && mode === 'video' && (
+        {(status === 'recording' || status === 'paused') && mode === 'video' && (
           <div className="text-center pt-8">
             <div className="text-6xl font-mono font-bold tracking-tight mb-2 tabular-nums">{formatTime(duration)}</div>
             <div className="flex items-center justify-center gap-2 mb-8">
               <div className={`w-3 h-3 rounded-full ${status === 'recording' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
-              <span className="text-sm font-medium text-gray-500">Recording...</span>
+              <span className="text-sm font-medium text-gray-500">{status === 'recording' ? 'Recording...' : 'Paused'}</span>
             </div>
             <div className="flex items-center justify-center gap-3">
-              <button onClick={pauseRecording} className="px-6 py-3 rounded-xl border border-gray-200 bg-white text-sm font-semibold hover:bg-gray-50">⏸ Pause</button>
-              <button onClick={stopRecording} className="px-8 py-3 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600">⏹ Stop</button>
+              <Button onClick={pauseRecording} color="secondary" size="lg">
+                {status === 'paused' ? 'Resume' : 'Pause'}
+              </Button>
+              <Button onClick={stopRecording} color="destructive" size="lg" iconLeading={StopCircle}>
+                Stop
+              </Button>
             </div>
           </div>
         )}
@@ -809,11 +811,11 @@ export default function CapturePage() {
                 <span className="text-sm font-medium text-gray-500">Capturing... {formatTime(duration)}</span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => { setStatus('processing'); generateSOP(); }}
-                  className="px-4 py-2 rounded-lg bg-[#6B5CE7] text-white text-sm font-semibold hover:bg-[#534AB7]" disabled={guideEvents.length === 0}>
-                  ✨ Generate SOP ({guideEvents.length} steps)
-                </button>
-                <button onClick={resetCapture} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-500">Cancel</button>
+                <Button onClick={() => { setStatus('processing'); generateSOP(); }} color="primary" size="sm"
+                  isDisabled={guideEvents.length === 0}>
+                  Generate SOP ({guideEvents.length} steps)
+                </Button>
+                <Button onClick={resetCapture} color="tertiary" size="sm">Cancel</Button>
               </div>
             </div>
 
@@ -836,13 +838,13 @@ export default function CapturePage() {
               ))}
             </div>
 
-            <button onClick={() => {
+            <Button onClick={() => {
               setGuideEvents((prev) => [...prev, {
                 action: 'click', selector: '', elementText: '', url: window.location.href, timestamp: Date.now(),
               }]);
-            }} className="w-full py-3 border-2 border-dashed border-[#6B5CE7]/30 rounded-xl text-sm font-semibold text-[#6B5CE7] hover:border-[#6B5CE7] hover:bg-[#6B5CE7]/5 transition-colors">
+            }} color="secondary" size="md" className="w-full border-dashed">
               + Add Step
-            </button>
+            </Button>
           </div>
         )}
 
@@ -867,9 +869,11 @@ export default function CapturePage() {
 
             {/* Action bar */}
             <div className="flex gap-2 mt-4">
-              <button onClick={downloadVideo} className="flex-1 py-3 rounded-xl bg-[#5DCAA5] text-white font-semibold text-sm hover:bg-[#0F8A8A]">⬇ Download</button>
-              <button onClick={saveAndShare} disabled={saving} className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-semibold hover:bg-gray-50">{saving ? '⏳ Saving...' : shareUrl ? '✅ Shared!' : '💾 Save & Share'}</button>
-              <button onClick={resetCapture} className="px-6 py-3 rounded-xl border border-gray-200 text-sm font-semibold hover:bg-gray-50">New</button>
+              <Button onClick={downloadVideo} color="primary-teal" size="lg" iconLeading={Download01} className="flex-1">Download</Button>
+              <Button onClick={saveAndShare} color="secondary" size="lg" iconLeading={Share06} isLoading={saving} className="flex-1">
+                {shareUrl ? 'Shared!' : 'Save & Share'}
+              </Button>
+              <Button onClick={resetCapture} color="tertiary" size="lg">New</Button>
             </div>
           </div>
         )}
@@ -886,12 +890,13 @@ export default function CapturePage() {
 
             {/* Action bar */}
             <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
-              <button onClick={downloadSOP} className="px-4 py-2.5 rounded-xl bg-[#5DCAA5] text-white text-sm font-semibold hover:bg-[#0F8A8A]">⬇ Download .md</button>
-              <button onClick={() => { navigator.clipboard.writeText(guideSteps.map(s => `${s.stepNumber}. ${s.title}\n   ${s.description}`).join('\n\n')); }}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600">📋 Copy</button>
-              <button onClick={saveAndShare} disabled={saving}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600">{saving ? '⏳...' : shareUrl ? '✅ Shared!' : '💾 Save & Share'}</button>
-              <button onClick={resetCapture} className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-500 ml-auto">New</button>
+              <Button onClick={downloadSOP} color="primary-teal" size="md" iconLeading={Download01}>Download .md</Button>
+              <Button onClick={() => { navigator.clipboard.writeText(guideSteps.map(s => `${s.stepNumber}. ${s.title}\n   ${s.description}`).join('\n\n')); }}
+                color="secondary" size="md">Copy</Button>
+              <Button onClick={saveAndShare} color="secondary" size="md" iconLeading={Share06} isLoading={saving}>
+                {shareUrl ? 'Shared!' : 'Save & Share'}
+              </Button>
+              <Button onClick={resetCapture} color="tertiary" size="md" className="ml-auto">New</Button>
             </div>
           </div>
         )}
@@ -913,9 +918,9 @@ export default function CapturePage() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <a href={`/capture/view/${c.id}`} className="text-xs font-semibold text-[#5DCAA5]">View</a>
-                  <button onClick={async () => { await navigator.clipboard.writeText(`${window.location.origin}/capture/view/${c.id}`); }} className="text-xs font-semibold text-gray-400 hover:text-gray-600">🔗</button>
-                  <button onClick={async () => { await deleteCapture(c.id); setSavedCaptures((p) => p.filter((x) => x.id !== c.id)); }} className="text-xs font-semibold text-red-400 hover:text-red-600">✕</button>
+                  <Button href={`/capture/view/${c.id}`} color="link-color" size="xs">View</Button>
+                  <Button onClick={async () => { await navigator.clipboard.writeText(`${window.location.origin}/capture/view/${c.id}`); }} color="tertiary" size="xs" iconLeading={Share06} />
+                  <Button onClick={async () => { await deleteCapture(c.id); setSavedCaptures((p) => p.filter((x) => x.id !== c.id)); }} color="destructive-tertiary" size="xs" iconLeading={Trash01} />
                 </div>
               </div>
             ))}
@@ -937,8 +942,8 @@ export default function CapturePage() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  {r.url && <a href={r.url} download className="text-xs font-semibold text-[#5DCAA5]">Download</a>}
-                  {r.steps && <button onClick={() => { setGuideSteps(r.steps!); setGuideTitle(r.name); setMode('guide'); setStatus('done'); }} className="text-xs font-semibold text-[#6B5CE7]">View SOP</button>}
+                  {r.url && <Button href={r.url} color="link-color" size="xs" iconLeading={Download01}>Download</Button>}
+                  {r.steps && <Button onClick={() => { setGuideSteps(r.steps!); setGuideTitle(r.name); setMode('guide'); setStatus('done'); }} color="tertiary" size="xs">View SOP</Button>}
                 </div>
               </div>
             ))}

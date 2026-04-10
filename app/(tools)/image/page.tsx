@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
+import { Button, Badge, Select } from '@/components/ui';
+import { Download01 } from '@untitledui/icons';
 
 interface ImageInfo {
   name: string;
@@ -84,7 +86,7 @@ export default function ImagePage() {
   return (
     <div className="h-full overflow-auto">
       <canvas ref={canvasRef} className="hidden" />
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-6 py-6">
         {!image ? (
           /* Drop zone */
           <div onDrop={handleDrop} onDragOver={(e) => e.preventDefault()}
@@ -103,14 +105,14 @@ export default function ImagePage() {
             </div>
 
             {/* Info */}
-            <div className="flex gap-2 text-xs text-gray-500 mb-4 justify-center">
-              <span className="bg-gray-100 px-2 py-1 rounded">{image.name}</span>
-              <span className="bg-gray-100 px-2 py-1 rounded">{image.width}x{image.height}</span>
-              <span className="bg-gray-100 px-2 py-1 rounded">{formatBytes(image.originalSize)}</span>
+            <div className="flex gap-2 mb-4 justify-center flex-wrap">
+              <Badge color="gray" size="sm">{image.name}</Badge>
+              <Badge color="gray" size="sm">{image.width}x{image.height}</Badge>
+              <Badge color="gray" size="sm">{formatBytes(image.originalSize)}</Badge>
               {outputSize > 0 && (
-                <span className={`px-2 py-1 rounded ${outputSize < image.originalSize ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                <Badge color={outputSize < image.originalSize ? 'success' : 'warning'} size="sm">
                   → {formatBytes(outputSize)} ({outputSize < image.originalSize ? '-' : '+'}{Math.abs(Math.round((1 - outputSize / image.originalSize) * 100))}%)
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -134,12 +136,11 @@ export default function ImagePage() {
                 </label>
                 <label className="text-xs text-gray-500">
                   Format
-                  <select value={format} onChange={(e) => setFormat(e.target.value)}
-                    className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none">
+                  <Select value={format} onChange={(e) => setFormat(e.target.value)} className="w-full mt-1">
                     <option value="image/jpeg">JPEG</option>
                     <option value="image/png">PNG</option>
                     <option value="image/webp">WebP</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
               <div className="flex items-center gap-2 mt-3">
@@ -151,16 +152,15 @@ export default function ImagePage() {
             {/* Quick presets */}
             <div className="flex gap-1.5 mb-4 flex-wrap justify-center">
               {[{ l: '50%', w: Math.round(image.width / 2) }, { l: '25%', w: Math.round(image.width / 4) }, { l: '1920w', w: 1920 }, { l: '1280w', w: 1280 }, { l: '800w', w: 800 }, { l: '400w', w: 400 }].map((p) => (
-                <button key={p.l} onClick={() => updateWidth(p.w)}
-                  className="text-xs px-3 py-1 rounded border border-gray-200 text-gray-500 hover:border-[#5DCAA5] transition-colors">{p.l}</button>
+                <Button key={p.l} onClick={() => updateWidth(p.w)} color="secondary" size="xs">{p.l}</Button>
               ))}
             </div>
 
             {/* Actions */}
             <div className="flex gap-2 justify-center">
-              <button onClick={process} className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] transition-colors">Process</button>
-              {outputUrl && <button onClick={download} className="px-6 py-2.5 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold hover:bg-[#534AB7] transition-colors">⬇ Download</button>}
-              <button onClick={() => { setImage(null); setOutputUrl(null); }} className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">New Image</button>
+              <Button onClick={process} color="primary-teal" size="md">Process</Button>
+              {outputUrl && <Button onClick={download} color="primary" size="md" iconLeading={Download01}>Download</Button>}
+              <Button onClick={() => { setImage(null); setOutputUrl(null); }} color="tertiary" size="md">New Image</Button>
             </div>
           </>
         )}

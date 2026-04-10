@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAnthropicKey } from '@/lib/use-anthropic-key';
 import { AnthropicBanner } from '@/lib/anthropic-banner';
+import { Button, Badge, Select } from '@/components/ui';
+import { Download01 } from '@untitledui/icons';
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
@@ -21,7 +23,7 @@ export default function CodePage() {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [language, setLanguage] = useState('auto');
-  const [view, setView] = useState<'code' | 'preview'>('code');
+  const [view, setView] = useState<'code' | 'preview' | 'split'>('code');
   const { user, hasKey, loading: authLoading } = useAnthropicKey();
 
   const isPreviewable = (code: string) => {
@@ -104,7 +106,7 @@ ${code}
   return (
     <div className="h-full overflow-auto">
       <AnthropicBanner user={user} hasKey={hasKey} loading={authLoading} />
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-screen-xl mx-auto px-6 py-6">
         {/* Prompt */}
         <div className="bg-white border border-gray-200 rounded-xl p-1.5 mb-3">
           <textarea
@@ -117,8 +119,7 @@ ${code}
           />
           <div className="flex items-center justify-between px-2 pt-1 pb-1 border-t border-gray-100">
             <div className="flex gap-1.5">
-              <select value={language} onChange={(e) => setLanguage(e.target.value)}
-                className="text-xs border border-gray-200 rounded-md px-2 py-1 outline-none text-gray-500">
+              <Select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-36">
                 <option value="auto">Auto-detect</option>
                 <option value="typescript">TypeScript</option>
                 <option value="python">Python</option>
@@ -126,12 +127,11 @@ ${code}
                 <option value="bash">Bash</option>
                 <option value="go">Go</option>
                 <option value="rust">Rust</option>
-              </select>
+              </Select>
             </div>
-            <button onClick={generate} disabled={loading || !prompt.trim()}
-              className="bg-[#5DCAA5] text-white rounded-lg px-5 py-1.5 text-sm font-semibold hover:bg-[#0F8A8A] transition-colors disabled:opacity-40">
-              {loading ? 'Generating...' : 'Generate'}
-            </button>
+            <Button onClick={generate} isDisabled={loading || !prompt.trim()} isLoading={loading} color="primary-teal" size="sm">
+              Generate
+            </Button>
           </div>
         </div>
 
@@ -139,10 +139,9 @@ ${code}
         {!code && !loading && (
           <div className="flex flex-wrap gap-1.5 mb-6">
             {templates.map((t) => (
-              <button key={t.label} onClick={() => setPrompt(t.prompt + ' ')}
-                className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-500 hover:border-[#5DCAA5] hover:text-[#0F8A8A] transition-colors">
+              <Button key={t.label} onClick={() => setPrompt(t.prompt + ' ')} color="secondary" size="xs">
                 {t.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -158,29 +157,42 @@ ${code}
         {/* Output */}
         {code && !loading && (
           <div>
-            {/* Tabs: Code / Preview */}
+            {/* Header row */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg">
-                <button onClick={() => setView('code')}
-                  className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${view === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                  Code
-                </button>
-                <button onClick={() => setView('preview')}
-                  className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${view === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                  Preview
-                </button>
+                {(['code', 'preview', 'split'] as const).map((v) => (
+                  <button key={v} onClick={() => setView(v)}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors capitalize ${view === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                    {v}
+                  </button>
+                ))}
               </div>
               <div className="flex gap-2">
-                <button onClick={() => navigator.clipboard.writeText(code)}
-                  className="text-xs font-semibold text-[#5DCAA5] hover:text-[#0F8A8A] transition-colors">📋 Copy</button>
-                <button onClick={() => { const b = new Blob([code], { type: 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'boss-code.txt'; a.click(); }}
-                  className="text-xs font-semibold text-[#5DCAA5] hover:text-[#0F8A8A] transition-colors">⬇ Download</button>
+                <Button onClick={() => navigator.clipboard.writeText(code)} color="secondary" size="xs">Copy</Button>
+                <Button onClick={() => { const b = new Blob([code], { type: 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'boss-code.txt'; a.click(); }}
+                  color="secondary" size="xs" iconLeading={Download01}>Download</Button>
               </div>
             </div>
 
+            {/* Split view */}
+            {view === 'split' && (
+              <div className="grid grid-cols-2 gap-3">
+                <pre className="bg-[#0d1117] text-[#e6edf3] rounded-xl p-5 text-sm font-mono overflow-auto max-h-[600px] leading-relaxed whitespace-pre-wrap">{code}</pre>
+                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 border-b border-gray-200">
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
+                    <span className="ml-2 text-[10px] text-gray-400 font-mono">preview</span>
+                  </div>
+                  <iframe srcDoc={buildPreviewHtml(code)} className="w-full border-none" style={{ height: '560px' }} sandbox="allow-scripts" />
+                </div>
+              </div>
+            )}
+
             {/* Code view */}
             {view === 'code' && (
-              <pre className="bg-[#0d1117] text-[#e6edf3] rounded-xl p-5 text-sm font-mono overflow-auto max-h-[500px] leading-relaxed whitespace-pre-wrap">{code}</pre>
+              <pre className="bg-[#0d1117] text-[#e6edf3] rounded-xl p-5 text-sm font-mono overflow-auto max-h-[600px] leading-relaxed whitespace-pre-wrap">{code}</pre>
             )}
 
             {/* Preview view */}
@@ -195,14 +207,13 @@ ${code}
                 <iframe
                   srcDoc={buildPreviewHtml(code)}
                   className="w-full border-none"
-                  style={{ height: '500px' }}
+                  style={{ height: '600px' }}
                   sandbox="allow-scripts"
                 />
               </div>
             )}
 
-            <button onClick={() => { setCode(''); setPrompt(''); setView('code'); }}
-              className="mt-3 text-sm text-gray-400 hover:text-gray-600 transition-colors">New generation</button>
+            <Button onClick={() => { setCode(''); setPrompt(''); setView('code'); }} color="link-color" size="sm" className="mt-3">New generation</Button>
           </div>
         )}
 

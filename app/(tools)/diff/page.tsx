@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { Button, Badge, Textarea } from '@/components/ui';
 
 interface DiffLine {
   type: 'same' | 'add' | 'remove' | 'change';
@@ -65,44 +66,35 @@ export default function DiffPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-5xl mx-auto px-4 py-6">
+      <div className="max-w-screen-xl mx-auto px-6 py-6">
         {!showDiff ? (
           <>
             {/* Input mode */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-              <div>
-                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5 block">Original</label>
-                <textarea value={left} onChange={(e) => setLeft(e.target.value)}
-                  placeholder="Paste original text or code..."
-                  rows={14} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5 block">Modified</label>
-                <textarea value={right} onChange={(e) => setRight(e.target.value)}
-                  placeholder="Paste modified text or code..."
-                  rows={14} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none" />
-              </div>
+              <Textarea label="Original" value={left} onChange={(e) => setLeft(e.target.value)}
+                placeholder="Paste original text or code..."
+                rows={20} textareaClassName="font-mono text-sm resize-none" />
+              <Textarea label="Modified" value={right} onChange={(e) => setRight(e.target.value)}
+                placeholder="Paste modified text or code..."
+                rows={20} textareaClassName="font-mono text-sm resize-none" />
             </div>
             <div className="flex gap-2 justify-center">
-              <button onClick={() => setShowDiff(true)} disabled={!left && !right}
-                className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] transition-colors disabled:opacity-40">
-                Compare
-              </button>
-              <button onClick={swap} className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">⇄ Swap</button>
-              <button onClick={() => { setLeft(''); setRight(''); }} className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">Clear</button>
+              <Button onClick={() => setShowDiff(true)} isDisabled={!left && !right} color="primary-teal" size="md">Compare</Button>
+              <Button onClick={swap} color="secondary" size="md">Swap</Button>
+              <Button onClick={() => { setLeft(''); setRight(''); }} color="tertiary" size="md">Clear</Button>
             </div>
           </>
         ) : (
           <>
             {/* Diff view */}
             <div className="flex items-center justify-between mb-3">
-              <div className="flex gap-3 text-xs font-medium">
-                <span className="text-green-600">+{stats.adds} added</span>
-                <span className="text-red-500">-{stats.removes} removed</span>
-                <span className="text-amber-600">~{stats.changes} changed</span>
-                <span className="text-gray-400">{stats.same} same</span>
+              <div className="flex gap-2">
+                <Badge color="success" size="sm">+{stats.adds} added</Badge>
+                <Badge color="error" size="sm">-{stats.removes} removed</Badge>
+                <Badge color="warning" size="sm">~{stats.changes} changed</Badge>
+                <Badge color="gray" size="sm">{stats.same} same</Badge>
               </div>
-              <button onClick={() => setShowDiff(false)} className="text-xs text-gray-500 hover:text-gray-700">← Edit</button>
+              <Button onClick={() => setShowDiff(false)} color="tertiary" size="xs">← Edit</Button>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">

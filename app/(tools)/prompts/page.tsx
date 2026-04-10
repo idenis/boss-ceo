@@ -8,6 +8,8 @@ import { compile, enhance, runPrompt } from '@/lib/prompts/compiler';
 import { useAnthropicKey } from '@/lib/use-anthropic-key';
 import { AnthropicBanner } from '@/lib/anthropic-banner';
 import type { PromptBlockDefinition, PromptBlockInstance, PromptMode, BlockCategory } from '@/lib/prompts/types';
+import { Button, Badge, Input, Textarea, Select } from '@/components/ui';
+import { Save01, Download01, Trash01, RefreshCw01, Copy01, Plus, Play, MagicWand01, Rocket01, Upload01 } from '@untitledui/icons';
 
 type View = 'composer' | 'enhance' | 'test' | 'factory' | 'library';
 type FactoryType = 'app' | 'agent' | 'workflow' | 'skill' | 'playbook' | 'integration';
@@ -824,10 +826,10 @@ ${schemas[type] || schemas.app}`,
       )}
 
       {/* View tabs */}
-      <div className="flex gap-1 mx-4 mt-3 mb-3 bg-gray-100 p-0.5 rounded-lg text-xs">
-        {([['composer', '🧱 Composer'], ['library', `📚 Library (${savedPrompts.length})`], ['enhance', '✨ Enhance'], ['test', '🧪 Test Lab'], ['factory', '🏭 Factory']] as [View, string][]).map(([v, label]) => (
+      <div className="flex gap-1 mx-4 mt-3 mb-3 bg-gray-100 p-0.5 rounded-lg">
+        {([['composer', 'Composer'], ['library', `Library (${savedPrompts.length})`], ['enhance', 'Enhance'], ['test', 'Test Lab'], ['factory', 'Factory']] as [View, string][]).map(([v, label]) => (
           <button key={v} onClick={() => setView(v)}
-            className={`flex-1 py-2 rounded-md font-medium transition-colors ${view === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
+            className={`flex-1 py-2 rounded-md text-xs font-medium transition-colors ${view === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
             {label}
           </button>
         ))}
@@ -836,14 +838,12 @@ ${schemas[type] || schemas.app}`,
       {/* ═══ COMPOSER ═══ */}
       {/* ═══ LIBRARY ═══ */}
       {view === 'library' && (
-        <div className="max-w-3xl mx-auto px-4 pb-6 animate-[fadeUp_0.3s_ease]">
+        <div className="max-w-5xl mx-auto px-6 pb-6 animate-[fadeUp_0.3s_ease]">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold tracking-tight">Prompt Library</h2>
             <div className="flex gap-2">
-              <button onClick={() => setShowImport(true)}
-                className="text-xs font-semibold text-[#6B5CE7] px-3 py-1.5 rounded-lg border border-[#6B5CE7]/30 hover:bg-[#6B5CE7]/5">📥 Import & Analyze</button>
-              <button onClick={() => { setBlocks([]); setPromptName(''); setCurrentPromptId(null); setView('composer'); }}
-                className="text-xs font-semibold text-[#5DCAA5] px-3 py-1.5 rounded-lg border border-[#5DCAA5]/30 hover:bg-[#5DCAA5]/5">+ New Prompt</button>
+              <Button onClick={() => setShowImport(true)} color="secondary" size="xs">Import & Analyze</Button>
+              <Button onClick={() => { setBlocks([]); setPromptName(''); setCurrentPromptId(null); setView('composer'); }} color="primary-teal" size="xs">+ New Prompt</Button>
             </div>
           </div>
 
@@ -866,19 +866,19 @@ ${schemas[type] || schemas.app}`,
                       {(p.comments?.length || 0) > 0 && <span> · 💬{p.comments?.length}</span>}
                     </div>
                     </div>
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${p.mode === 'enterprise' ? 'bg-[#6B5CE7]/10 text-[#6B5CE7]' : p.mode === 'bold' ? 'bg-[#D85A30]/10 text-[#D85A30]' : p.mode === 'experimental' ? 'bg-[#E8C86A]/10 text-[#E8C86A]' : 'bg-[#5DCAA5]/10 text-[#5DCAA5]'}`}>
+                    <Badge size="sm" className="capitalize" color={p.mode === 'enterprise' ? 'purple' : p.mode === 'bold' ? 'orange' : p.mode === 'experimental' ? 'warning' : 'teal'}>
                       {p.mode}
-                    </span>
+                    </Badge>
                   </div>
                   <div className="flex gap-1.5">
-                    <button onClick={() => loadPrompt(p)} className="text-xs font-semibold text-[#5DCAA5] px-2.5 py-1 rounded border border-gray-200 hover:border-[#5DCAA5]">Open</button>
-                    <button onClick={() => { navigator.clipboard.writeText(compile({ blocks: p.blocks, mode: p.mode, platform: 'boss_ceo' }).compiledText); }}
-                      className="text-xs font-semibold text-gray-500 px-2.5 py-1 rounded border border-gray-200 hover:border-gray-300">📋 Copy</button>
-                    <button onClick={() => clonePrompt(p)} className="text-xs font-semibold text-[#6B5CE7] px-2.5 py-1 rounded border border-gray-200 hover:border-[#6B5CE7]">Clone</button>
-                    <button onClick={() => setShowVersions(p.id)} className="text-xs font-semibold text-gray-500 px-2.5 py-1 rounded border border-gray-200 hover:border-gray-300">📜 v{p.currentVersion || 1}</button>
-                    <button onClick={() => setShowComments(p.id)} className="text-xs font-semibold text-gray-500 px-2.5 py-1 rounded border border-gray-200 hover:border-gray-300">💬 {p.comments?.length || 0}</button>
-                    <button onClick={() => { setShowSharePrompt(p.id); setShareComment(''); }} className="text-xs font-semibold text-[#D85A30] px-2.5 py-1 rounded border border-gray-200 hover:border-[#D85A30]">🔗 Share</button>
-                    <button onClick={() => deletePrompt(p.id)} className="text-xs font-semibold text-red-400 px-2.5 py-1 rounded border border-red-200 hover:bg-red-50 opacity-0 group-hover:opacity-100">Delete</button>
+                    <Button onClick={() => loadPrompt(p)} color="secondary" size="xs">Open</Button>
+                    <Button onClick={() => { navigator.clipboard.writeText(compile({ blocks: p.blocks, mode: p.mode, platform: 'boss_ceo' }).compiledText); }}
+                      color="secondary" size="xs" iconLeading={Copy01}>Copy</Button>
+                    <Button onClick={() => clonePrompt(p)} color="secondary" size="xs">Clone</Button>
+                    <Button onClick={() => setShowVersions(p.id)} color="secondary" size="xs">v{p.currentVersion || 1}</Button>
+                    <Button onClick={() => setShowComments(p.id)} color="secondary" size="xs">{p.comments?.length || 0} Comments</Button>
+                    <Button onClick={() => { setShowSharePrompt(p.id); setShareComment(''); }} color="secondary" size="xs">Share</Button>
+                    <Button onClick={() => deletePrompt(p.id)} color="destructive-secondary" size="xs" iconLeading={Trash01} className="opacity-0 group-hover:opacity-100">Delete</Button>
                   </div>
                 </div>
               ))}
@@ -1033,12 +1033,12 @@ ${schemas[type] || schemas.app}`,
 
               {/* Add comment */}
               <div className="flex gap-2">
-                <input value={commentInput} onChange={(e) => setCommentInput(e.target.value)}
+                <Input value={commentInput} onChange={(e) => setCommentInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') addPromptComment(showComments); }}
                   placeholder="Add a comment..."
-                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-                <button onClick={() => addPromptComment(showComments)} disabled={!commentInput.trim()}
-                  className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold disabled:opacity-40">Post</button>
+                  wrapperClassName="flex-1" />
+                <Button onClick={() => addPromptComment(showComments)} isDisabled={!commentInput.trim()}
+                  color="primary-teal" size="md">Post</Button>
               </div>
 
               <div className="flex justify-end mt-4">
@@ -1056,17 +1056,16 @@ ${schemas[type] || schemas.app}`,
             <h3 className="text-lg font-bold mb-1">Share Prompt</h3>
             <p className="text-xs text-gray-500 mb-4">Share this prompt with your team for review. They can view, comment, and clone it.</p>
 
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Add a note for reviewers (optional)</label>
-            <textarea value={shareComment} onChange={(e) => setShareComment(e.target.value)}
+            <Textarea label="Add a note for reviewers (optional)" value={shareComment} onChange={(e) => setShareComment(e.target.value)}
               placeholder="e.g., 'Please review the security constraints — are they too strict for our use case?'"
-              rows={3} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] resize-none mb-4" />
+              rows={3} wrapperClassName="mb-4" />
 
             <div className="flex gap-2">
-              <button onClick={() => setShowSharePrompt(null)} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-              <button onClick={() => sharePrompt(showSharePrompt)}
-                className="flex-1 py-2.5 rounded-lg bg-[#D85A30] text-white text-sm font-bold hover:bg-[#b94820]">
-                Share & Copy Link
-              </button>
+              <Button onClick={() => setShowSharePrompt(null)} color="secondary" size="md" className="flex-1">Cancel</Button>
+              <Button onClick={() => sharePrompt(showSharePrompt)}
+                color="primary" size="md" className="flex-1 bg-[#D85A30] hover:!bg-[#b94820]">
+                Share &amp; Copy Link
+              </Button>
             </div>
           </div>
         </div>
@@ -1079,15 +1078,13 @@ ${schemas[type] || schemas.app}`,
             <h3 className="text-lg font-bold mb-1">{editingCatKey ? 'Edit Block Type' : 'New Block Type'}</h3>
             <p className="text-xs text-gray-500 mb-4">Block types organize your prompt components. Each type represents a different purpose in prompt engineering.</p>
 
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Type Name</label>
-            <input value={newCatLabel} onChange={(e) => { setNewCatLabel(e.target.value); if (!editingCatKey) setNewCatKey(e.target.value.toLowerCase().replace(/\s+/g, '_')); }}
+            <Input label="Type Name" value={newCatLabel} onChange={(e) => { setNewCatLabel(e.target.value); if (!editingCatKey) setNewCatKey(e.target.value.toLowerCase().replace(/\s+/g, '_')); }}
               placeholder="e.g., Chain of Thought, Few-Shot Examples, Tool Definitions"
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] mb-3" />
+              wrapperClassName="mb-3" />
 
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Description — How does this type help in prompt generation?</label>
-            <textarea value={newCatDesc} onChange={(e) => setNewCatDesc(e.target.value)}
+            <Textarea label="Description — How does this type help in prompt generation?" value={newCatDesc} onChange={(e) => setNewCatDesc(e.target.value)}
               placeholder="Describe what blocks in this type do. Example: 'Chain of Thought blocks instruct the AI to break down complex reasoning into explicit steps before arriving at a conclusion. This improves accuracy on math, logic, and multi-step problems.'"
-              rows={4} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] resize-none mb-3" />
+              rows={4} wrapperClassName="mb-3" />
 
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
@@ -1121,11 +1118,11 @@ ${schemas[type] || schemas.app}`,
             </div>
 
             <div className="flex gap-2">
-              <button onClick={() => setShowNewCategory(false)} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-              <button onClick={saveCategory} disabled={!newCatLabel.trim()}
-                className="flex-1 py-2.5 rounded-lg bg-[#D85A30] text-white text-sm font-bold hover:bg-[#b94820] disabled:opacity-40">
+              <Button onClick={() => setShowNewCategory(false)} color="secondary" size="md" className="flex-1">Cancel</Button>
+              <Button onClick={saveCategory} isDisabled={!newCatLabel.trim()}
+                color="primary" size="md" className="flex-1 bg-[#D85A30] hover:!bg-[#b94820]">
                 {editingCatKey ? 'Save Changes' : 'Create Type'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1139,22 +1136,14 @@ ${schemas[type] || schemas.app}`,
             <p className="text-xs text-gray-500 mb-4">Blocks are reusable prompt components. Build them once, use everywhere.</p>
 
             <div className="grid grid-cols-2 gap-3 mb-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Block Name</label>
-                <input value={newBlockLabel} onChange={(e) => setNewBlockLabel(e.target.value)} placeholder="e.g., Our API Standards"
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Category</label>
-                <select value={newBlockCategory} onChange={(e) => setNewBlockCategory(e.target.value as BlockCategory)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none">
-                  {allCategoryKeys.map((key) => {
-                    const meta = getCatMeta(key);
-                    return <option key={key} value={key}>{meta.icon} {meta.label}</option>;
-                  })}
-                  <option value="custom_new">+ New Type...</option>
-                </select>
-              </div>
+              <Input label="Block Name" value={newBlockLabel} onChange={(e) => setNewBlockLabel(e.target.value)} placeholder="e.g., Our API Standards" />
+              <Select label="Category" value={newBlockCategory} onChange={(e) => setNewBlockCategory(e.target.value as BlockCategory)}>
+                {allCategoryKeys.map((key) => {
+                  const meta = getCatMeta(key);
+                  return <option key={key} value={key}>{meta.icon} {meta.label}</option>;
+                })}
+                <option value="custom_new">+ New Type...</option>
+              </Select>
             </div>
 
             <div className="flex items-center justify-between mb-1">
@@ -1259,11 +1248,11 @@ ${schemas[type] || schemas.app}`,
             </div>
 
             <div className="flex gap-2">
-              <button onClick={() => setShowNewBlock(false)} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-              <button onClick={saveCustomBlock} disabled={!newBlockLabel.trim() || !newBlockContent.trim()}
-                className="flex-1 py-2.5 rounded-lg bg-[#6B5CE7] text-white text-sm font-bold hover:bg-[#534AB7] disabled:opacity-40">
+              <Button onClick={() => setShowNewBlock(false)} color="secondary" size="md" className="flex-1">Cancel</Button>
+              <Button onClick={saveCustomBlock} isDisabled={!newBlockLabel.trim() || !newBlockContent.trim()}
+                color="primary" size="md" className="flex-1">
                 {editingBlockId ? 'Save Changes' : 'Create Block'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1277,54 +1266,34 @@ ${schemas[type] || schemas.app}`,
             <p className="text-xs text-gray-500 mb-4">Paste any prompt from ChatGPT, Claude, Gemini, or anywhere. AI will extract reusable blocks and detect the source.</p>
 
             <div className="grid grid-cols-2 gap-3 mb-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Prompt Name</label>
-                <input value={importName} onChange={(e) => setImportName(e.target.value)} placeholder="e.g., My Code Review Prompt"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Source Platform</label>
-                <select value={importSource} onChange={(e) => setImportSource(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]">
-                  <option value="">Auto-detect</option>
-                  {SOURCE_PLATFORMS.map((p) => (
-                    <option key={p.id} value={p.id}>{p.icon} {p.label}</option>
-                  ))}
-                </select>
-              </div>
+              <Input label="Prompt Name" value={importName} onChange={(e) => setImportName(e.target.value)} placeholder="e.g., My Code Review Prompt" />
+              <Select label="Source Platform" value={importSource} onChange={(e) => setImportSource(e.target.value)}>
+                <option value="">Auto-detect</option>
+                {SOURCE_PLATFORMS.map((p) => (
+                  <option key={p.id} value={p.id}>{p.icon} {p.label}</option>
+                ))}
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Model (optional)</label>
-                <input value={importModel} onChange={(e) => setImportModel(e.target.value)} placeholder="e.g., gpt-4o, claude-sonnet"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1 block">Source URL (optional)</label>
-                <input value={importUrl} onChange={(e) => setImportUrl(e.target.value)} placeholder="Link to original conversation"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              </div>
+              <Input label="Model (optional)" value={importModel} onChange={(e) => setImportModel(e.target.value)} placeholder="e.g., gpt-4o, claude-sonnet" />
+              <Input label="Source URL (optional)" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} placeholder="Link to original conversation" />
             </div>
 
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Notes (optional)</label>
-            <input value={importNotes} onChange={(e) => setImportNotes(e.target.value)} placeholder="Any context about this prompt"
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] mb-3" />
+            <Input label="Notes (optional)" value={importNotes} onChange={(e) => setImportNotes(e.target.value)} placeholder="Any context about this prompt" wrapperClassName="mb-3" />
 
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Full Prompt Text</label>
-            <textarea value={importText} onChange={(e) => setImportText(e.target.value)}
+            <Textarea label="Full Prompt Text" value={importText} onChange={(e) => setImportText(e.target.value)}
               placeholder="Paste your entire prompt here..."
-              rows={8} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none mb-3" />
+              rows={8} textareaClassName="font-mono" wrapperClassName="mb-3" />
 
             <div className="flex gap-2 mb-4">
-              <button onClick={analyzeImportedPrompt} disabled={importAnalyzing || !importText.trim()}
-                className="px-4 py-2 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold hover:bg-[#534AB7] disabled:opacity-40">
+              <Button onClick={analyzeImportedPrompt} isDisabled={importAnalyzing || !importText.trim()} isLoading={importAnalyzing}
+                color="primary" size="md" iconLeading={MagicWand01}>
                 {importAnalyzing ? 'Analyzing...' : 'Analyze & Extract Blocks'}
-              </button>
-              <button onClick={saveImportedPrompt} disabled={!importText.trim()}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">
+              </Button>
+              <Button onClick={saveImportedPrompt} isDisabled={!importText.trim()} color="secondary" size="md">
                 Save Raw (no analysis)
-              </button>
+              </Button>
             </div>
 
             {importResult && (
@@ -1370,12 +1339,11 @@ ${schemas[type] || schemas.app}`,
                 </div>
 
                 <div className="flex gap-2">
-                  <button onClick={() => {
+                  <Button onClick={() => {
                     importResult.blocks.forEach(b => saveBlockToLibrary(b));
                     alert(importResult.blocks.length + ' blocks saved to your library!');
-                  }} className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold">Save All Blocks</button>
-                  <button onClick={saveImportedPrompt}
-                    className="px-4 py-2 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold">Save as Prompt</button>
+                  }} color="primary-teal" size="md" iconLeading={Save01}>Save All Blocks</Button>
+                  <Button onClick={saveImportedPrompt} color="primary" size="md" iconLeading={Save01}>Save as Prompt</Button>
                 </div>
               </div>
             )}
@@ -1442,10 +1410,9 @@ ${schemas[type] || schemas.app}`,
                 {currentPromptId && (
                   <span className="text-[10px] text-gray-400">v{savedPrompts.find(p => p.id === currentPromptId)?.currentVersion || 1}</span>
                 )}
-                <button onClick={savePrompt}
-                  className="text-xs font-semibold text-white bg-[#5DCAA5] hover:bg-[#0F8A8A] px-3 py-1 rounded-md transition-colors">
-                  {currentPromptId ? '💾 Save v' + ((savedPrompts.find(p => p.id === currentPromptId)?.currentVersion || 0) + 1) : '💾 Save'}
-                </button>
+                <Button onClick={savePrompt} color="primary-teal" size="xs" iconLeading={Save01}>
+                  {currentPromptId ? 'Save v' + ((savedPrompts.find(p => p.id === currentPromptId)?.currentVersion || 0) + 1) : 'Save'}
+                </Button>
                 {currentPromptId && (
                   <>
                     <button onClick={() => setShowVersions(currentPromptId)} className="text-xs text-[#6B5CE7] hover:underline">History</button>
@@ -1686,12 +1653,12 @@ ${schemas[type] || schemas.app}`,
             )}
 
             <div className="p-3 border-t border-gray-100 flex gap-2">
-              <button onClick={() => navigator.clipboard.writeText(compiled.compiledText)}
-                className="flex-1 py-1.5 rounded-lg bg-[#5DCAA5] text-white text-xs font-semibold">📋 Copy</button>
-              <button onClick={() => { setTestPrompt(compiled.compiledText); setView('test'); }}
-                className="flex-1 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600">🧪 Test</button>
-              <button onClick={() => { setEnhanceInput(compiled.compiledText); setView('enhance'); }}
-                className="flex-1 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600">✨ Enhance</button>
+              <Button onClick={() => navigator.clipboard.writeText(compiled.compiledText)}
+                color="primary-teal" size="xs" iconLeading={Copy01} className="flex-1">Copy</Button>
+              <Button onClick={() => { setTestPrompt(compiled.compiledText); setView('test'); }}
+                color="secondary" size="xs" iconLeading={Play} className="flex-1">Test</Button>
+              <Button onClick={() => { setEnhanceInput(compiled.compiledText); setView('enhance'); }}
+                color="secondary" size="xs" iconLeading={MagicWand01} className="flex-1">Enhance</Button>
             </div>
           </div>
         </div>
@@ -1699,23 +1666,23 @@ ${schemas[type] || schemas.app}`,
 
       {/* ═══ ENHANCE ═══ */}
       {view === 'enhance' && (
-        <div className="max-w-3xl mx-auto px-4 pb-6">
-          <textarea value={enhanceInput} onChange={(e) => setEnhanceInput(e.target.value)}
+        <div className="max-w-5xl mx-auto px-6 pb-6">
+          <Textarea value={enhanceInput} onChange={(e) => setEnhanceInput(e.target.value)}
             placeholder="Paste a raw prompt to enhance into 4 variants (Safe, Bold, Experimental, Enterprise)..."
-            rows={6} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-[#5DCAA5] resize-none mb-3" />
-          <button onClick={handleEnhance} disabled={enhancing || !enhanceInput.trim()}
-            className="px-6 py-2.5 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold hover:bg-[#534AB7] disabled:opacity-40 mb-4">
-            {enhancing ? 'Enhancing...' : '✨ Enhance (4 variants)'}
-          </button>
+            rows={6} wrapperClassName="mb-3" />
+          <Button onClick={handleEnhance} isDisabled={enhancing || !enhanceInput.trim()}
+            color="primary" size="md" iconLeading={MagicWand01} className="mb-4">
+            {enhancing ? 'Enhancing...' : 'Enhance (4 variants)'}
+          </Button>
 
           {enhanceResult && (
             <div className="space-y-3">
               {(['safe', 'bold', 'experimental', 'enterprise'] as const).map((mode) => (
                 <div key={mode} className="bg-white border border-gray-200 rounded-xl p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500 capitalize">{mode}</span>
-                    <button onClick={() => navigator.clipboard.writeText(enhanceResult[mode])}
-                      className="text-xs text-[#5DCAA5] font-semibold">Copy</button>
+                    <Badge color="gray" size="sm" className="uppercase">{mode}</Badge>
+                    <Button onClick={() => navigator.clipboard.writeText(enhanceResult[mode])}
+                      color="link-color" size="xs" iconLeading={Copy01}>Copy</Button>
                   </div>
                   <pre className="text-xs text-gray-700 whitespace-pre-wrap leading-relaxed max-h-48 overflow-auto">{enhanceResult[mode]}</pre>
                 </div>
@@ -1727,7 +1694,7 @@ ${schemas[type] || schemas.app}`,
 
       {/* ═══ TEST LAB ═══ */}
       {view === 'test' && (
-        <div className="max-w-3xl mx-auto px-4 pb-6">
+        <div className="max-w-5xl mx-auto px-6 pb-6">
           {/* Token usage bar */}
           {tokenUsage.runCount > 0 && (
             <div className="flex items-center gap-4 mb-3 px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs text-gray-500">
@@ -1750,17 +1717,17 @@ ${schemas[type] || schemas.app}`,
 
           {!showRuns ? (
             <>
-              <textarea value={testPrompt} onChange={(e) => setTestPrompt(e.target.value)}
+              <Textarea value={testPrompt} onChange={(e) => setTestPrompt(e.target.value)}
                 placeholder="Enter a prompt to test (or use the compiled prompt from Composer)..."
-                rows={6} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none mb-3" />
+                rows={6} textareaClassName="font-mono" wrapperClassName="mb-3" />
               <div className="flex gap-2 mb-4">
-                <button onClick={handleTest} disabled={testing}
-                  className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] disabled:opacity-40">
-                  {testing ? 'Running...' : '▶ Run'}
-                </button>
+                <Button onClick={handleTest} isDisabled={testing} isLoading={testing}
+                  color="primary-teal" size="md" iconLeading={Play}>
+                  {testing ? 'Running...' : 'Run'}
+                </Button>
                 {compiled.compiledText && (
-                  <button onClick={() => setTestPrompt(compiled.compiledText)}
-                    className="px-4 py-2.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-600">Load from Composer</button>
+                  <Button onClick={() => setTestPrompt(compiled.compiledText)}
+                    color="secondary" size="md">Load from Composer</Button>
                 )}
               </div>
 
@@ -1786,9 +1753,9 @@ ${schemas[type] || schemas.app}`,
               {/* Save run */}
               {testOutput && !testing && (
                 <div className="flex gap-2 items-center">
-                  <input value={testRunName} onChange={(e) => setTestRunName(e.target.value)} placeholder="Run name (optional)"
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-                  <button onClick={() => {
+                  <Input value={testRunName} onChange={(e) => setTestRunName(e.target.value)} placeholder="Run name (optional)"
+                    wrapperClassName="flex-1" />
+                  <Button onClick={() => {
                     setSavedRuns(prev => [{
                       id: 'run-' + Date.now(),
                       name: testRunName || `Run ${prev.length + 1}`,
@@ -1798,7 +1765,7 @@ ${schemas[type] || schemas.app}`,
                       createdAt: new Date().toISOString(),
                     }, ...prev]);
                     setTestRunName('');
-                  }} className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold shrink-0">💾 Save Run</button>
+                  }} color="primary-teal" size="md" iconLeading={Save01} className="shrink-0">Save Run</Button>
                 </div>
               )}
             </>
@@ -1846,7 +1813,7 @@ ${schemas[type] || schemas.app}`,
 
       {/* ═══ FACTORY ═══ */}
       {view === 'factory' && (
-        <div className="max-w-3xl mx-auto px-4 pb-6">
+        <div className="max-w-5xl mx-auto px-6 pb-6">
           <div className="flex gap-1 mb-4 bg-gray-100 p-1 rounded-lg">
             {([['app', '📱 App'], ['agent', '🤖 Agent'], ['workflow', '⚙️ Flow'], ['skill', '🧩 Skill'], ['playbook', '📋 Playbook'], ['integration', '🔌 Integration']] as [FactoryType, string][]).map(([t, label]) => (
               <button key={t} onClick={() => { setFactoryType(t); setFactoryOutput(''); }}
@@ -2232,23 +2199,23 @@ ${schemas[type] || schemas.app}`,
             )}
           </div>
 
-          <button onClick={handleFactory} disabled={generating || !factoryInputs.name}
-            className="px-6 py-2.5 bg-[#D85A30] text-white rounded-lg text-sm font-semibold hover:bg-[#b94820] disabled:opacity-40 mb-4">
-            {generating ? '⏳ Generating...' : `🏭 Generate ${factoryType.charAt(0).toUpperCase() + factoryType.slice(1)} Prompt`}
-          </button>
+          <Button onClick={handleFactory} isDisabled={generating || !factoryInputs.name} isLoading={generating}
+            color="primary" size="md" iconLeading={Rocket01} className="mb-4 bg-[#D85A30] hover:!bg-[#b94820]">
+            {generating ? 'Generating...' : `Generate ${factoryType.charAt(0).toUpperCase() + factoryType.slice(1)} Prompt`}
+          </Button>
 
           {factoryOutput && (
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold text-gray-400 uppercase">Generated Prompt</span>
                 <div className="flex gap-2">
-                  <button onClick={() => navigator.clipboard.writeText(factoryOutput)} className="text-xs text-[#5DCAA5] font-semibold">📋 Copy</button>
-                  <button onClick={() => { setTestPrompt(factoryOutput); setView('test'); }} className="text-xs text-[#6B5CE7] font-semibold">🧪 Test</button>
-                  <button onClick={() => {
+                  <Button onClick={() => navigator.clipboard.writeText(factoryOutput)} color="link-color" size="xs" iconLeading={Copy01}>Copy</Button>
+                  <Button onClick={() => { setTestPrompt(factoryOutput); setView('test'); }} color="link-color" size="xs" iconLeading={Play}>Test</Button>
+                  <Button onClick={() => {
                     const name = `${factoryType}: ${factoryInputs.name || 'Untitled'}`;
                     setSavedPrompts(prev => [{ id: 'prompt-' + Date.now(), name, mode: 'enterprise', blocks: [{ id: uid(), category: factoryType === 'app' ? 'architecture' : factoryType === 'agent' ? 'role' : 'execution', label: name, content: factoryOutput, sortOrder: 0, weight: 9, enabled: true, locked: false, required: false }], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, ...prev]);
                     alert('Saved to Library!');
-                  }} className="text-xs text-[#D85A30] font-semibold">💾 Save to Library</button>
+                  }} color="link-color" size="xs" iconLeading={Save01}>Save to Library</Button>
                 </div>
               </div>
               <pre className="bg-[#0d1117] text-[#e6edf3] rounded-xl p-5 text-sm font-mono overflow-auto max-h-[300px] whitespace-pre-wrap leading-relaxed">{factoryOutput}</pre>

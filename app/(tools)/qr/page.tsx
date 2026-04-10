@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { Button, Textarea, Select } from '@/components/ui';
+import { Download01 } from '@untitledui/icons';
 
 export default function QRPage() {
   const [text, setText] = useState('https://boss.ceo');
@@ -56,30 +58,30 @@ export default function QRPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-xl mx-auto px-4 py-6">
+      <div className="max-w-3xl mx-auto px-6 py-6">
         {/* Tabs */}
         <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg">
-          <button onClick={() => { setTab('generate'); stopScan(); }} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'generate' ? 'bg-white shadow-sm' : 'text-gray-500'}`}>Generate</button>
-          <button onClick={() => setTab('scan')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'scan' ? 'bg-white shadow-sm' : 'text-gray-500'}`}>Scan</button>
+          <button onClick={() => { setTab('generate'); stopScan(); }} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'generate' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>Generate</button>
+          <button onClick={() => setTab('scan')} className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === 'scan' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>Scan</button>
         </div>
 
         {tab === 'generate' && (
           <div>
             {/* Input */}
-            <textarea value={text} onChange={(e) => setText(e.target.value)}
+            <Textarea value={text} onChange={(e) => setText(e.target.value)}
               placeholder="Enter URL, text, or data..."
-              rows={3} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-[#5DCAA5] resize-none mb-4" />
+              rows={3} wrapperClassName="mb-4" />
 
             {/* Options */}
             <div className="flex gap-3 mb-4 flex-wrap">
               <label className="flex items-center gap-2 text-xs text-gray-500">
                 Size
-                <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="border border-gray-200 rounded px-2 py-1 text-xs">
+                <Select value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-28">
                   <option value={128}>128px</option>
                   <option value={256}>256px</option>
                   <option value={512}>512px</option>
                   <option value={1024}>1024px</option>
-                </select>
+                </Select>
               </label>
               <label className="flex items-center gap-2 text-xs text-gray-500">
                 Color <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="w-6 h-6 rounded border-0 cursor-pointer" />
@@ -97,8 +99,8 @@ export default function QRPage() {
                 <div className="w-64 h-64 bg-gray-50 rounded-lg flex items-center justify-center text-gray-300 text-sm">Enter text to generate</div>
               )}
               <div className="flex gap-2">
-                <button onClick={download} className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] transition-colors">⬇ Download PNG</button>
-                <button onClick={copyUrl} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">📋 Copy URL</button>
+                <Button onClick={download} color="primary-teal" size="md" iconLeading={Download01}>Download PNG</Button>
+                <Button onClick={copyUrl} color="secondary" size="md">Copy URL</Button>
               </div>
             </div>
           </div>
@@ -118,8 +120,8 @@ export default function QRPage() {
               </div>
             )}
             <div className="flex gap-2 justify-center">
-              <button onClick={startScan} className="px-6 py-2.5 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold">📷 Start Camera</button>
-              <button onClick={stopScan} className="px-6 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600">Stop</button>
+              <Button onClick={startScan} color="primary-teal" size="md">Start Camera</Button>
+              <Button onClick={stopScan} color="secondary" size="md">Stop</Button>
             </div>
             <p className="text-xs text-gray-400 mt-3">Point camera at a QR code. Works best in Chrome/Edge.</p>
           </div>

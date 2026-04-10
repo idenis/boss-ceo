@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Button, Select, Input } from '@/components/ui';
 
 type Mode = 'pomodoro' | 'stopwatch' | 'countdown';
 
@@ -102,12 +103,12 @@ export default function TimerPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-md mx-auto px-4 py-8">
+      <div className="max-w-2xl mx-auto px-6 py-8">
         {/* Mode tabs */}
         <div className="flex gap-1 mb-8 bg-gray-100 p-1 rounded-lg">
-          {([['pomodoro', '🍅 Pomodoro'], ['stopwatch', '⏱ Stopwatch'], ['countdown', '⏳ Countdown']] as [Mode, string][]).map(([m, label]) => (
+          {([['pomodoro', 'Pomodoro'], ['stopwatch', 'Stopwatch'], ['countdown', 'Countdown']] as [Mode, string][]).map(([m, label]) => (
             <button key={m} onClick={() => switchMode(m)}
-              className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${mode === m ? 'bg-white shadow-sm' : 'text-gray-500'}`}>
+              className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${mode === m ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
               {label}
             </button>
           ))}
@@ -138,14 +139,10 @@ export default function TimerPage() {
 
           {/* Controls */}
           <div className="flex items-center justify-center gap-3">
-            <button onClick={reset}
-              className="px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold hover:bg-gray-50 transition-colors">
-              Reset
-            </button>
-            <button onClick={() => setRunning(!running)}
-              className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-colors ${running ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-[#5DCAA5] text-white hover:bg-[#0F8A8A]'}`}>
-              {running ? '⏸ Pause' : '▶ Start'}
-            </button>
+            <Button onClick={reset} color="secondary" size="lg">Reset</Button>
+            <Button onClick={() => setRunning(!running)} color={running ? 'destructive' : 'primary-teal'} size="lg">
+              {running ? 'Pause' : 'Start'}
+            </Button>
           </div>
         </div>
 
@@ -154,17 +151,15 @@ export default function TimerPage() {
           <div className="flex gap-3 justify-center">
             <label className="flex items-center gap-2 text-xs text-gray-500">
               Focus
-              <select value={pomodoroMinutes} onChange={(e) => { setPomodoroMinutes(Number(e.target.value)); if (!isBreak) setSeconds(Number(e.target.value) * 60); }}
-                className="border border-gray-200 rounded px-2 py-1 text-xs">
+              <Select value={pomodoroMinutes} onChange={(e) => { setPomodoroMinutes(Number(e.target.value)); if (!isBreak) setSeconds(Number(e.target.value) * 60); }} className="w-24">
                 {[15, 20, 25, 30, 45, 60].map((m) => <option key={m} value={m}>{m}min</option>)}
-              </select>
+              </Select>
             </label>
             <label className="flex items-center gap-2 text-xs text-gray-500">
               Break
-              <select value={breakMinutes} onChange={(e) => { setBreakMinutes(Number(e.target.value)); if (isBreak) setSeconds(Number(e.target.value) * 60); }}
-                className="border border-gray-200 rounded px-2 py-1 text-xs">
+              <Select value={breakMinutes} onChange={(e) => { setBreakMinutes(Number(e.target.value)); if (isBreak) setSeconds(Number(e.target.value) * 60); }} className="w-24">
                 {[3, 5, 10, 15].map((m) => <option key={m} value={m}>{m}min</option>)}
-              </select>
+              </Select>
             </label>
           </div>
         )}
@@ -172,8 +167,8 @@ export default function TimerPage() {
           <div className="flex justify-center">
             <label className="flex items-center gap-2 text-xs text-gray-500">
               Minutes
-              <input type="number" value={countdownInput} onChange={(e) => { setCountdownInput(e.target.value); setSeconds(parseInt(e.target.value) * 60 || 0); }}
-                className="border border-gray-200 rounded px-2 py-1 text-xs w-16" min={1} />
+              <Input type="number" value={countdownInput} onChange={(e) => { setCountdownInput(e.target.value); setSeconds(parseInt(e.target.value) * 60 || 0); }}
+                className="w-20" size="sm" min={1} />
             </label>
           </div>
         )}

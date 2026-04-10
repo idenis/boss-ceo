@@ -4,6 +4,11 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAnthropicKey } from '@/lib/use-anthropic-key';
 import { AnthropicBanner } from '@/lib/anthropic-banner';
+import { Button } from '@/components/ui';
+import { Badge } from '@/components/ui';
+import { Avatar } from '@/components/ui';
+import { FeaturedIcon } from '@/components/ui';
+import { Save01, Download01, Mail01, Globe01, Users01, Target01, RefreshCw01 } from '@untitledui/icons';
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
@@ -137,25 +142,37 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
   return (
     <div className="h-full overflow-auto">
       <AnthropicBanner user={user} hasKey={hasKey} loading={authLoading} />
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-6xl mx-auto px-6 py-6">
         {/* Search */}
         <div className="flex gap-2 bg-white rounded-xl border border-gray-200 p-1.5 shadow-sm mb-3">
-          <input value={query} onChange={(e) => setQuery(e.target.value)}
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && search()}
             placeholder="Company name, industry, or search query..."
-            className="flex-1 outline-none text-[15px] px-3 py-2.5 bg-transparent" />
-          <button onClick={search} disabled={loading}
-            className="bg-[#D85A30] text-white rounded-lg px-6 py-2.5 text-sm font-semibold hover:bg-[#b94820] transition-colors disabled:opacity-50">
+            className="flex-1 outline-none text-[15px] px-3 py-2.5 bg-transparent text-gray-900 placeholder:text-gray-400"
+          />
+          <Button
+            color="primary"
+            size="md"
+            onClick={search}
+            isDisabled={loading}
+            isLoading={loading}
+            iconLeading={Target01}
+          >
             {loading ? 'Researching...' : 'Find Leads'}
-          </button>
+          </Button>
         </div>
 
         {/* Suggestions */}
         {!result && !loading && (
           <div className="flex flex-wrap gap-1.5 mb-6">
             {suggestions.map((s) => (
-              <button key={s} onClick={() => { setQuery(s); }}
-                className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-500 hover:border-[#D85A30] hover:text-[#D85A30] transition-colors">
+              <button
+                key={s}
+                onClick={() => { setQuery(s); }}
+                className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-500 hover:border-[#0F8A8A] hover:text-[#0F8A8A] transition-colors"
+              >
                 {s}
               </button>
             ))}
@@ -165,11 +182,15 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
         {/* Loading */}
         {loading && (
           <div className="flex flex-col items-center py-16 gap-3">
-            <div className="w-6 h-6 border-2 border-gray-200 border-t-[#D85A30] rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-gray-200 border-t-[#0F8A8A] rounded-full animate-spin" />
             <span className="text-sm text-gray-500">Searching the web for contacts...</span>
             <div className="flex gap-1.5 mt-2">
-              {['Searching', 'Finding contacts', 'Building profiles'].map((s, i) => (
-                <span key={s} className={`text-[10px] px-2 py-0.5 rounded-full ${i === 0 ? 'bg-[#D85A30]/10 text-[#D85A30]' : 'bg-gray-100 text-gray-400'}`}>{s}</span>
+              {[
+                { label: 'Searching', active: true },
+                { label: 'Finding contacts', active: false },
+                { label: 'Building profiles', active: false },
+              ].map(({ label, active }) => (
+                <Badge key={label} color={active ? 'brand' : 'gray'} size="sm">{label}</Badge>
               ))}
             </div>
           </div>
@@ -186,16 +207,31 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
                   <p className="text-sm text-gray-500">{result.description}</p>
                 </div>
                 <div className="flex gap-1.5">
-                  <button onClick={saveResult} className="text-xs px-3 py-1.5 rounded-md border border-gray-200 text-gray-500 hover:border-[#5DCAA5] transition-colors">💾 Save</button>
-                  <button onClick={() => exportCSV(result.leads)} className="text-xs px-3 py-1.5 rounded-md bg-[#5DCAA5] text-white font-semibold">⬇ CSV</button>
+                  <Button size="xs" color="secondary" iconLeading={Save01} onClick={saveResult}>Save</Button>
+                  <Button size="xs" color="primary-teal" iconLeading={Download01} onClick={() => exportCSV(result.leads)}>CSV</Button>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-                {result.industry && <span className="bg-gray-100 px-2 py-1 rounded">{result.industry}</span>}
-                {result.size && <span className="bg-gray-100 px-2 py-1 rounded">👥 {result.size}</span>}
-                {result.headquarters && <span className="bg-gray-100 px-2 py-1 rounded">📍 {result.headquarters}</span>}
-                {result.founded && <span className="bg-gray-100 px-2 py-1 rounded">📅 {result.founded}</span>}
-                {result.website && <a href={result.website.startsWith('http') ? result.website : 'https://' + result.website} target="_blank" rel="noopener" className="bg-blue-50 text-blue-600 px-2 py-1 rounded hover:bg-blue-100">🌐 {result.website}</a>}
+              <div className="flex flex-wrap gap-2 text-xs">
+                {result.industry && <Badge color="gray" size="sm">{result.industry}</Badge>}
+                {result.size && (
+                  <Badge color="teal" size="sm">
+                    <Users01 className="size-3 mr-1" />
+                    {result.size}
+                  </Badge>
+                )}
+                {result.headquarters && <Badge color="gray" size="sm">{result.headquarters}</Badge>}
+                {result.founded && <Badge color="gray" size="sm">{result.founded}</Badge>}
+                {result.website && (
+                  <a
+                    href={result.website.startsWith('http') ? result.website : 'https://' + result.website}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 text-xs font-medium"
+                  >
+                    <Globe01 className="size-3" />
+                    {result.website}
+                  </a>
+                )}
               </div>
             </div>
 
@@ -207,9 +243,10 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
                   {result.leads.map((lead, i) => (
                     <div key={i} className="flex items-center justify-between px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-[#D85A30]/10 flex items-center justify-center text-sm font-bold text-[#D85A30] shrink-0">
-                          {lead.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                        </div>
+                        <Avatar
+                          initials={lead.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                          size="md"
+                        />
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate">{lead.name}</div>
                           <div className="text-xs text-gray-400 truncate">{lead.title}</div>
@@ -217,16 +254,24 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
                       </div>
                       <div className="flex items-center gap-2 shrink-0 ml-3">
                         {lead.email && (
-                          <button onClick={() => navigator.clipboard.writeText(lead.email!)} title={lead.email}
-                            className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 hover:border-[#5DCAA5] hover:text-[#0F8A8A] transition-colors">
-                            ✉️ {lead.email?.split('@')[0]}...
-                          </button>
+                          <Button
+                            size="xs"
+                            color="secondary"
+                            iconLeading={Mail01}
+                            onClick={() => navigator.clipboard.writeText(lead.email!)}
+                            title={lead.email}
+                          >
+                            {lead.email?.split('@')[0]}...
+                          </Button>
                         )}
                         {lead.linkedin && (
-                          <a href={lead.linkedin} target="_blank" rel="noopener"
-                            className="text-xs px-2 py-1 rounded border border-gray-200 text-blue-500 hover:bg-blue-50 transition-colors">
+                          <Button
+                            size="xs"
+                            color="secondary"
+                            href={lead.linkedin}
+                          >
                             in
-                          </a>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -241,17 +286,21 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
                 <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Competitors</div>
                 <div className="flex flex-wrap gap-1.5">
                   {result.competitors.map((c) => (
-                    <button key={c} onClick={() => { setQuery(c + ' key decision makers'); }}
-                      className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:border-[#D85A30] transition-colors">
-                      {c} →
-                    </button>
+                    <button
+                    key={c}
+                    onClick={() => { setQuery(c + ' key decision makers'); }}
+                    className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:border-[#0F8A8A] transition-colors"
+                  >
+                    {c} →
+                  </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <button onClick={() => { setResult(null); setQuery(''); }}
-              className="text-sm text-gray-400 hover:text-gray-600 transition-colors">New search</button>
+            <Button color="tertiary" size="sm" iconLeading={RefreshCw01} onClick={() => { setResult(null); setQuery(''); }}>
+              New search
+            </Button>
           </div>
         )}
 
@@ -265,7 +314,7 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
                   <div className="text-sm font-semibold">{s.name}</div>
                   <div className="text-xs text-gray-400">{s.leads.length} contacts · {s.industry}</div>
                 </div>
-                <button onClick={() => exportCSV(s.leads)} className="text-xs text-[#5DCAA5] font-semibold">Export CSV</button>
+                <Button size="xs" color="link-color" iconLeading={Download01} onClick={() => exportCSV(s.leads)}>Export CSV</Button>
               </div>
             ))}
           </div>
@@ -274,7 +323,9 @@ Find 5-10 key decision makers (C-suite, VPs, Directors). Include real names from
         {/* Empty state */}
         {!result && !loading && !query && saved.length === 0 && (
           <div className="text-center pt-8 text-gray-400">
-            <div className="text-4xl mb-3">🎯</div>
+            <div className="flex justify-center mb-3">
+              <FeaturedIcon icon={Target01} color="teal" size="md" theme="light" />
+            </div>
             <div className="text-[15px] font-medium">Find decision makers at any company</div>
             <div className="text-xs mt-1 text-gray-300">AI-powered prospecting with web search · Export to CSV</div>
           </div>

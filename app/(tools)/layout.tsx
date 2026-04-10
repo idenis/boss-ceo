@@ -23,6 +23,10 @@ const apps = [
   { key: '/office', name: 'Office', icon: '📄' },
   { key: '/prompts', name: 'Prompts', icon: '🧱' },
   { key: '/repos', name: 'Repos', icon: '📦' },
+  { key: '/linkedin-intel', name: 'LinkedIn', icon: '💼' },
+  { key: '/video', name: 'Video', icon: '🎬' },
+  { key: '/social', name: 'Social', icon: '📢' },
+  { key: '/mcp', name: 'MCP', icon: '🔌' },
 ];
 
 const right = [

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { Button, Badge, Select } from '@/components/ui';
+import { Microphone01, StopCircle, Download01, Save01 } from '@untitledui/icons';
 
 export default function ScribePage() {
   const [isListening, setIsListening] = useState(false);
@@ -129,7 +131,9 @@ export default function ScribePage() {
     return (
       <div className="h-full flex items-center justify-center text-center p-8">
         <div>
-          <div className="text-5xl mb-4">🎤</div>
+          <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
+            <Microphone01 className="size-8 text-gray-400" />
+          </div>
           <h2 className="text-xl font-bold mb-2">Browser Not Supported</h2>
           <p className="text-gray-500 text-sm">Speech recognition requires Chrome, Edge, or Safari. Firefox is not supported yet.</p>
         </div>
@@ -139,27 +143,28 @@ export default function ScribePage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-6 py-6">
 
         {/* Header controls */}
         <div className="flex items-center justify-between mb-4">
-          <select value={language} onChange={(e) => setLanguage(e.target.value)}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white outline-none focus:border-[#5DCAA5]">
+          <Select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-44">
             {languages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-          </select>
+          </Select>
           {isListening && (
-            <div className="flex items-center gap-2 text-sm">
-              <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-              <span className="font-mono font-medium">{formatTime(duration)}</span>
+            <div className="flex items-center gap-2">
+              <Badge color="error" size="sm">
+                <span className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse mr-1" />
+                {formatTime(duration)}
+              </Badge>
             </div>
           )}
         </div>
 
         {/* Transcript area */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 min-h-[300px] mb-4 relative">
+        <div className="bg-white border border-gray-200 rounded-xl p-5 min-h-[480px] mb-4 relative">
           {!transcript && !interimText && !isListening && (
             <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300">
-              <div className="text-4xl mb-3">📝</div>
+              <Microphone01 className="size-10 mb-3 text-gray-200" />
               <div className="text-sm font-medium">Your transcript will appear here</div>
               <div className="text-xs mt-1">Click the microphone to start</div>
             </div>
@@ -176,30 +181,19 @@ export default function ScribePage() {
         {/* Controls */}
         <div className="flex items-center justify-center gap-3 mb-6">
           {!isListening ? (
-            <button onClick={startListening}
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#5DCAA5] text-white font-bold text-base hover:bg-[#0F8A8A] active:scale-95 transition-all shadow-lg shadow-[#5DCAA5]/20">
-              🎤 Start Listening
-            </button>
+            <Button onClick={startListening} color="primary-teal" size="lg" iconLeading={Microphone01}>
+              Start Listening
+            </Button>
           ) : (
-            <button onClick={stopListening}
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-red-500 text-white font-bold text-base hover:bg-red-600 active:scale-95 transition-all">
-              ⏹ Stop
-            </button>
+            <Button onClick={stopListening} color="destructive" size="lg" iconLeading={StopCircle}>
+              Stop
+            </Button>
           )}
           {transcript && !isListening && (
             <>
-              <button onClick={() => copyToClipboard(transcript)}
-                className="px-5 py-3.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold hover:bg-gray-50 transition-colors">
-                📋 Copy
-              </button>
-              <button onClick={() => downloadTranscript(transcript, `boss-scribe-${Date.now()}`)}
-                className="px-5 py-3.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold hover:bg-gray-50 transition-colors">
-                ⬇ Download
-              </button>
-              <button onClick={saveTranscript}
-                className="px-5 py-3.5 rounded-xl border border-[#5DCAA5] bg-[#5DCAA5]/10 text-sm font-semibold text-[#0F8A8A] hover:bg-[#5DCAA5]/20 transition-colors">
-                💾 Save
-              </button>
+              <Button onClick={() => copyToClipboard(transcript)} color="secondary" size="lg">Copy</Button>
+              <Button onClick={() => downloadTranscript(transcript, `boss-scribe-${Date.now()}`)} color="secondary" size="lg" iconLeading={Download01}>Download</Button>
+              <Button onClick={saveTranscript} color="primary-teal" size="lg" iconLeading={Save01}>Save</Button>
             </>
           )}
         </div>
@@ -226,8 +220,8 @@ export default function ScribePage() {
                     <span className="text-xs text-gray-400">{s.lang}</span>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => copyToClipboard(s.text)} className="text-xs text-[#5DCAA5] font-medium hover:text-[#0F8A8A]">Copy</button>
-                    <button onClick={() => downloadTranscript(s.text, `scribe-${i + 1}`)} className="text-xs text-[#5DCAA5] font-medium hover:text-[#0F8A8A]">Download</button>
+                    <Button onClick={() => copyToClipboard(s.text)} color="link-color" size="xs">Copy</Button>
+                    <Button onClick={() => downloadTranscript(s.text, `scribe-${i + 1}`)} color="link-color" size="xs" iconLeading={Download01}>Download</Button>
                   </div>
                 </div>
                 <div className="text-sm text-gray-600 line-clamp-3">{s.text}</div>

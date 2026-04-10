@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Button, Input, Select, Textarea } from '@/components/ui';
 
 type Tab = 'calc' | 'json' | 'color' | 'base' | 'units';
 
@@ -105,13 +106,13 @@ export default function CalcPage() {
 
   return (
     <div className="h-full overflow-auto">
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-6 py-6">
         {/* Tabs */}
         <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg">
           {tabs.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-medium transition-colors ${tab === t.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              <span className="text-xs">{t.icon}</span> {t.label}
+            <button key={t.id} onClick={() => setTab(t.id as Tab)}
+              className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${tab === t.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+              {t.label}
             </button>
           ))}
         </div>
@@ -119,9 +120,9 @@ export default function CalcPage() {
         {/* Calculator */}
         {tab === 'calc' && (
           <div>
-            <input value={calcInput} onChange={(e) => { setCalcInput(e.target.value); evaluate(e.target.value); }}
+            <Input value={calcInput} onChange={(e) => { setCalcInput(e.target.value); evaluate(e.target.value); }}
               placeholder="Type a math expression... (e.g. 1920*1080, 15% of 200)"
-              className="w-full px-4 py-3.5 bg-white border border-gray-200 rounded-xl text-lg font-mono outline-none focus:border-[#5DCAA5] mb-3" />
+              className="mb-3" inputClassName="font-mono text-lg" />
             {calcResult && (
               <div className="bg-[#5DCAA5]/10 border border-[#5DCAA5]/20 rounded-xl px-4 py-3 text-right">
                 <span className="text-2xl font-mono font-bold text-[#0F8A8A]">= {calcResult}</span>
@@ -141,13 +142,13 @@ export default function CalcPage() {
         {/* JSON Formatter */}
         {tab === 'json' && (
           <div>
-            <textarea value={jsonInput} onChange={(e) => setJsonInput(e.target.value)}
+            <Textarea value={jsonInput} onChange={(e) => setJsonInput(e.target.value)}
               placeholder='Paste JSON here...' rows={8}
-              className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-[#5DCAA5] resize-none mb-2" />
+              textareaClassName="font-mono text-sm resize-none" wrapperClassName="mb-2" />
             <div className="flex gap-2 mb-3">
-              <button onClick={formatJson} className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold">Format</button>
-              <button onClick={minifyJson} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600">Minify</button>
-              <button onClick={() => { navigator.clipboard.writeText(jsonOutput || jsonInput); }} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600">Copy</button>
+              <Button onClick={formatJson} color="primary-teal" size="md">Format</Button>
+              <Button onClick={minifyJson} color="secondary" size="md">Minify</Button>
+              <Button onClick={() => { navigator.clipboard.writeText(jsonOutput || jsonInput); }} color="secondary" size="md">Copy</Button>
             </div>
             {jsonOutput && (
               <pre className="bg-gray-900 text-green-400 rounded-xl p-4 text-sm font-mono overflow-auto max-h-[300px]">{jsonOutput}</pre>
@@ -166,17 +167,17 @@ export default function CalcPage() {
                   <span className="text-xs text-gray-400 w-10">HEX</span>
                   <input value={color} onChange={(e) => setColor(e.target.value)}
                     className="flex-1 font-mono text-sm outline-none" />
-                  <button onClick={() => navigator.clipboard.writeText(color)} className="text-xs text-[#5DCAA5] font-semibold">Copy</button>
+                  <Button onClick={() => navigator.clipboard.writeText(color)} color="link-color" size="xs">Copy</Button>
                 </div>
                 <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2">
                   <span className="text-xs text-gray-400 w-10">RGB</span>
                   <span className="font-mono text-sm">rgb({rgb.r}, {rgb.g}, {rgb.b})</span>
-                  <button onClick={() => navigator.clipboard.writeText(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)} className="text-xs text-[#5DCAA5] font-semibold ml-auto">Copy</button>
+                  <Button onClick={() => navigator.clipboard.writeText(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)} color="link-color" size="xs" className="ml-auto">Copy</Button>
                 </div>
                 <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2">
                   <span className="text-xs text-gray-400 w-10">HSL</span>
                   <span className="font-mono text-sm">hsl({hsl.h}, {hsl.s}%, {hsl.l}%)</span>
-                  <button onClick={() => navigator.clipboard.writeText(`hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`)} className="text-xs text-[#5DCAA5] font-semibold ml-auto">Copy</button>
+                  <Button onClick={() => navigator.clipboard.writeText(`hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`)} color="link-color" size="xs" className="ml-auto">Copy</Button>
                 </div>
               </div>
             </div>
@@ -188,23 +189,22 @@ export default function CalcPage() {
         {tab === 'base' && (
           <div className="space-y-3">
             <div className="flex gap-2">
-              <input value={baseInput} onChange={(e) => setBaseInput(e.target.value)}
-                className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl font-mono outline-none focus:border-[#5DCAA5]" placeholder="Enter a number" />
-              <select value={baseFrom} onChange={(e) => setBaseFrom(Number(e.target.value))}
-                className="px-3 py-3 border border-gray-200 rounded-xl text-sm outline-none">
+              <Input value={baseInput} onChange={(e) => setBaseInput(e.target.value)}
+                placeholder="Enter a number" inputClassName="font-mono" className="flex-1" />
+              <Select value={baseFrom} onChange={(e) => setBaseFrom(Number(e.target.value))} className="w-36">
                 <option value={10}>Decimal</option>
                 <option value={16}>Hex</option>
                 <option value={2}>Binary</option>
                 <option value={8}>Octal</option>
-              </select>
+              </Select>
             </div>
             {['Decimal|dec|10', 'Hex|hex|16', 'Binary|bin|2', 'Octal|oct|8'].map((row) => {
-              const [label, key, base] = row.split('|');
+              const [label, key] = row.split('|');
               return (
                 <div key={key} className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-4 py-2.5">
                   <span className="text-xs text-gray-400 w-16">{label}</span>
                   <span className="font-mono text-sm flex-1">{bases[key as keyof typeof bases]}</span>
-                  <button onClick={() => navigator.clipboard.writeText(bases[key as keyof typeof bases])} className="text-xs text-[#5DCAA5] font-semibold">Copy</button>
+                  <Button onClick={() => navigator.clipboard.writeText(bases[key as keyof typeof bases])} color="link-color" size="xs">Copy</Button>
                 </div>
               );
             })}
@@ -215,10 +215,9 @@ export default function CalcPage() {
         {tab === 'units' && (
           <div>
             <div className="flex gap-2 mb-4">
-              <input value={unitVal} onChange={(e) => setUnitVal(e.target.value)}
-                className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl font-mono outline-none focus:border-[#5DCAA5]" placeholder="Value" type="number" />
-              <select value={unitType} onChange={(e) => setUnitType(e.target.value)}
-                className="px-3 py-3 border border-gray-200 rounded-xl text-sm outline-none">
+              <Input value={unitVal} onChange={(e) => setUnitVal(e.target.value)}
+                placeholder="Value" type="number" inputClassName="font-mono" className="flex-1" />
+              <Select value={unitType} onChange={(e) => setUnitType(e.target.value)} className="w-48">
                 <optgroup label="Length">
                   <option value="km-mi">km → miles</option>
                   <option value="mi-km">miles → km</option>
@@ -241,7 +240,7 @@ export default function CalcPage() {
                   <option value="px-rem">px → rem</option>
                   <option value="rem-px">rem → px</option>
                 </optgroup>
-              </select>
+              </Select>
             </div>
             <div className="bg-[#5DCAA5]/10 border border-[#5DCAA5]/20 rounded-xl px-4 py-3 text-center">
               <span className="text-lg font-mono font-bold text-[#0F8A8A]">{convertUnit(unitVal, unitType)}</span>

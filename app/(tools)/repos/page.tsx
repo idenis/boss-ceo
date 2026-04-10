@@ -3,13 +3,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAnthropicKey } from '@/lib/use-anthropic-key';
+import { useGitHubToken } from '@/lib/github-token';
 import { AnthropicBanner } from '@/lib/anthropic-banner';
 import { scoreRepo, GRADE_COLORS } from '@/lib/repos/scoring';
 import { FORK_PREFIXES, generateForkName, forkRepo, validateGitHubToken, type ForkPrefix } from '@/lib/repos/fork';
 import { PIPELINE_STAGES, PIPELINE_CHECKLISTS, getChecklist, getNextStage, type PipelineStage } from '@/lib/repos/pipeline';
 import { generateToolPage, generateDeployInstructions, type BuildResult } from '@/lib/repos/builder';
+import { Button } from '@/components/ui';
+import { BadgeWithDot, Badge } from '@/components/ui';
+import { Input, Select, Textarea } from '@/components/ui';
+import { SearchSm, RefreshCw01, Star01, GitBranch01, Cloud01, Zap } from '@untitledui/icons';
+// Zap01 doesn't exist — alias Zap as Zap01 for backwards compat
+const Zap01 = Zap;
 
-type RepoStatus = 'discovered' | 'evaluating' | 'approved' | 'forked' | 'integrated' | 'rejected';
+type RepoStatus = 'discovered' | 'evaluating' | 'approved' | 'integrated' | 'rejected' | 'forked';
 type ForkTarget = 'personal' | 'cintrico' | 'none';
 
 interface SavedRepo {
@@ -35,15 +42,23 @@ interface SavedRepo {
   checklist?: Record<string, boolean>;
   bossAppName?: string;
   targetStudio?: string;
+  // Fork fields (restored)
+  forkedAs?: string; // e.g. "cintrico/boss-apps-capture"
+  forkedAt?: string;
+  // Favorites — track repos to monitor before deciding to add to BOSS
+  favorite?: boolean;
+  favoritedAt?: string;
+  // Organizational grouping
+  group?: string; // user-defined group for organizational view
 }
 
-const STATUS_META: Record<RepoStatus, { label: string; color: string; icon: string }> = {
-  discovered: { label: 'Discovered', color: '#9ca3af', icon: '🔍' },
-  evaluating: { label: 'Evaluating', color: '#E8C86A', icon: '🔬' },
-  approved: { label: 'Approved', color: '#5DCAA5', icon: '✅' },
-  forked: { label: 'Forked', color: '#6B5CE7', icon: '🔀' },
-  integrated: { label: 'Integrated', color: '#0F8A8A', icon: '🚀' },
-  rejected: { label: 'Rejected', color: '#EF4444', icon: '❌' },
+const STATUS_META: Record<RepoStatus, { label: string; color: string; icon: string; badgeColor: 'gray' | 'warning' | 'success' | 'teal' | 'error' }> = {
+  discovered: { label: 'Discovered', color: '#9ca3af', icon: '🔍', badgeColor: 'gray' },
+  evaluating: { label: 'Evaluating', color: '#E8C86A', icon: '🔬', badgeColor: 'warning' },
+  approved: { label: 'Approved', color: '#5DCAA5', icon: '✅', badgeColor: 'success' },
+  integrated: { label: 'Integrated', color: '#0F8A8A', icon: '🚀', badgeColor: 'teal' },
+  rejected: { label: 'Rejected', color: '#EF4444', icon: '❌', badgeColor: 'error' },
+  forked: { label: 'Forked', color: '#6B5CE7', icon: '🍴', badgeColor: 'gray' },
 };
 
 const CATEGORIES = [
@@ -58,7 +73,7 @@ const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 export default function ReposPage() {
   const { user, hasKey, loading: authLoading } = useAnthropicKey();
   const [repos, setRepos] = useState<SavedRepo[]>([]);
-  const [view, setView] = useState<'catalog' | 'pipeline' | 'myrepos' | 'search' | 'suggest' | 'trending' | 'compare' | 'stats'>('catalog');
+  const [view, setView] = useState<'catalog' | 'organize' | 'pipeline' | 'myrepos' | 'search' | 'suggest' | 'trending' | 'compare' | 'stats'>('catalog');
   const [myRepoFilter, setMyRepoFilter] = useState('');
   const [pipelineExpanded, setPipelineExpanded] = useState<number | null>(null);
   const [analyzingPipeline, setAnalyzingPipeline] = useState<number | null>(null);
@@ -247,86 +262,93 @@ Return ONLY a JSON object:
 
   // Note: auto-load triggered below after ghToken is declared
 
-  // Fork dialog
-  const [forkingRepo, setForkingRepo] = useState<SavedRepo | null>(null);
-  const [forkPrefix, setForkPrefix] = useState<ForkPrefix>('boss-apps');
-  const [forkName, setForkName] = useState('');
-  const [forkTarget, setForkTargetOrg] = useState('cintrico');
-  const [forking, setForking] = useState(false);
-
-  // GitHub token
+  // GitHub token — stored in encrypted vault via boss-proxy
+  const { token: vaultGhToken, loading: ghTokenLoading, saveToken: vaultSaveToken, removeToken: vaultRemoveToken } = useGitHubToken();
   const [ghToken, setGhToken] = useState('');
   const [ghUser, setGhUser] = useState('');
   const [ghOrgs, setGhOrgs] = useState<string[]>([]);
 
-  // Load GitHub token + auto-fetch repos
+  // Sync vault token into local state + validate with GitHub API
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const t = localStorage.getItem('boss_github_token');
-    if (t) {
-      setGhToken(t);
-      validateGitHubToken(t).then(r => {
+    if (ghTokenLoading) return;
+    if (vaultGhToken) {
+      setGhToken(vaultGhToken);
+      validateGitHubToken(vaultGhToken).then(r => {
         if (r.valid) { setGhUser(r.user || ''); setGhOrgs(r.orgs || []); }
       });
     }
-  }, []);
+  }, [vaultGhToken, ghTokenLoading]);
 
   const saveGhToken = async (token: string) => {
     const result = await validateGitHubToken(token);
     if (result.valid) {
-      setGhToken(token);
-      setGhUser(result.user || '');
-      setGhOrgs(result.orgs || []);
-      localStorage.setItem('boss_github_token', token);
-      alert('GitHub token saved! User: ' + result.user + ', Orgs: ' + (result.orgs?.join(', ') || 'none'));
+      const saved = await vaultSaveToken(token);
+      if (saved) {
+        setGhToken(token);
+        setGhUser(result.user || '');
+        setGhOrgs(result.orgs || []);
+        alert('GitHub token encrypted & saved! User: ' + result.user + ', Orgs: ' + (result.orgs?.join(', ') || 'none'));
+      } else {
+        alert('Failed to save token to vault. Are you signed in?');
+      }
     } else {
       alert('Invalid token');
     }
   };
 
+  // Favorites / pinned repos (track before deciding to add to BOSS)
+  const toggleFavorite = (id: number) => {
+    setRepos(prev => prev.map(r => r.id === id ? { ...r, favorite: !r.favorite, favoritedAt: !r.favorite ? new Date().toISOString() : undefined } : r));
+  };
+
+  // ─── Fork state ─────────────────────────────────────────
+  const [forkingRepo, setForkingRepo] = useState<SavedRepo | null>(null);
+  const [forkPrefix, setForkPrefix] = useState<ForkPrefix>('boss-apps');
   const [customForkPrefix, setCustomForkPrefix] = useState('');
-  const [forkTargets, setForkTargets] = useState<string[]>(['cintrico']);
+  const [forkName, setForkName] = useState('');
+  const [forkOrg, setForkOrg] = useState(''); // '' = personal, or org name
+  const [forking, setForking] = useState(false);
 
   const openForkDialog = (repo: SavedRepo) => {
+    if (!ghToken) {
+      alert('Add your GitHub token first (bottom of page) to enable forking');
+      return;
+    }
     setForkingRepo(repo);
+    setForkPrefix('boss-apps');
     setCustomForkPrefix('');
-    // Auto-recommend type based on repo topics/description/category
-    const desc = (repo.description + ' ' + repo.topics.join(' ') + ' ' + repo.category).toLowerCase();
-    let recommended: ForkPrefix = 'boss-apps';
-    if (desc.includes('agent') || desc.includes('llm') || desc.includes('chatbot')) recommended = 'boss-agents';
-    else if (desc.includes('skill') || desc.includes('capability') || desc.includes('plugin')) recommended = 'boss-skills';
-    else if (desc.includes('engine') || desc.includes('api') || desc.includes('service')) recommended = 'boss-engines';
-    else if (desc.includes('workflow') || desc.includes('automation') || desc.includes('pipeline')) recommended = 'boss-workflows';
-    else if (desc.includes('integration') || desc.includes('connector') || desc.includes('bridge') || desc.includes('webhook')) recommended = 'boss-integrations';
-    else if (desc.includes('template') || desc.includes('starter') || desc.includes('boilerplate') || desc.includes('scaffold')) recommended = 'boss-templates';
-    else if (desc.includes('cli') || desc.includes('tool') || desc.includes('devtool') || desc.includes('utility')) recommended = 'boss-tools';
-    else if (desc.includes('lib') || desc.includes('sdk') || desc.includes('package') || desc.includes('module')) recommended = 'boss-libs';
-    else if (desc.includes('ui') || desc.includes('component') || desc.includes('animation') || desc.includes('design')) recommended = 'boss-apps';
-    setForkPrefix(recommended);
-    setForkName(generateForkName(recommended, repo.name));
-    setForkTargets(ghOrgs.length > 0 ? [ghOrgs[0]] : ['']);
+    const baseName = repo.name.split('/')[1] || 'repo';
+    setForkName(generateForkName('boss-apps', baseName));
+    setForkOrg(ghOrgs.includes('cintrico') ? 'cintrico' : (ghOrgs[0] || ''));
   };
 
   const executeFork = async () => {
-    if (!forkingRepo || !ghToken || forkTargets.length === 0) return;
+    if (!forkingRepo || !ghToken) return;
     setForking(true);
-    const results: string[] = [];
-    for (const target of forkTargets) {
-      const targetName = target ? forkName : forkName; // same name for all
-      const result = await forkRepo(forkingRepo.name, target, targetName, ghToken);
+    try {
+      const finalName = forkName || generateForkName(forkPrefix, forkingRepo.name.split('/')[1]);
+      const result = await forkRepo(forkingRepo.name, forkOrg, finalName, ghToken);
       if (result.success) {
-        results.push(`✅ ${target || ghUser}/${targetName}`);
+        const forkedAs = `${forkOrg || ghUser}/${finalName}`;
+        updateRepo(forkingRepo.id, {
+          status: 'forked',
+          forkTarget: forkOrg === 'cintrico' ? 'cintrico' : forkOrg ? 'none' : 'personal',
+          forkedAs,
+          forkedAt: new Date().toISOString(),
+        });
+        alert(`✅ Forked to ${forkedAs}\n\n${result.url || ''}`);
+        setForkingRepo(null);
+        // Refresh my repos so the new fork shows up
+        if (view === 'myrepos') fetchMyRepos();
       } else {
-        results.push(`❌ ${target || ghUser}: ${result.error}`);
+        alert('Fork failed: ' + (result.error || 'unknown error'));
       }
+    } catch (err: any) {
+      alert('Fork failed: ' + err.message);
     }
-    updateRepo(forkingRepo.id, { status: 'forked', forkTarget: forkTargets.includes('cintrico') ? 'cintrico' : 'personal' });
-    alert('Fork results:\n\n' + results.join('\n'));
-    setForkingRepo(null);
     setForking(false);
   };
 
-  const effectivePrefix = customForkPrefix || forkPrefix;
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState('');
   const [showCatManager, setShowCatManager] = useState(false);
@@ -588,12 +610,12 @@ Return ONLY a JSON array:
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex-1 overflow-auto px-4 py-4 max-w-[1400px] mx-auto w-full">
+      <div className="flex-1 overflow-auto px-6 py-4 max-w-screen-2xl mx-auto w-full">
         <AnthropicBanner user={user} hasKey={hasKey} loading={authLoading} />
 
         {/* Tabs */}
         <div className="flex gap-1 mb-4 bg-gray-100 p-0.5 rounded-lg text-xs">
-          {([['catalog', `📦 (${repos.length})`], ['pipeline', `🚀 Pipeline (${repos.filter(r => r.bossApp).length})`], ['myrepos', `🏠 GitHub`], ['search', '🔍'], ['trending', '🔥'], ['suggest', '💡'], ['compare', `⚖`], ['stats', '📊']] as [typeof view, string][]).map(([v, label]) => (
+          {([['catalog', `📦 (${repos.length})`], ['organize', `🗂 Organize`], ['pipeline', `🚀 Pipeline (${repos.filter(r => r.bossApp).length})`], ['myrepos', `🏠 GitHub`], ['search', '🔍 Search'], ['trending', '🔥 Trending'], ['suggest', '💡 Suggest'], ['compare', `⚖ Compare`], ['stats', '📊 Stats']] as [typeof view, string][]).map(([v, label]) => (
             <button key={v} onClick={() => setView(v)}
               className={`flex-1 py-2 rounded-md font-medium transition-colors ${view === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
               {label}
@@ -741,9 +763,6 @@ Return ONLY a JSON array:
                                   <button onClick={() => updateRepo(repo.id, { pipelineStage: 'approved' })}
                                     className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#5DCAA5]/10 text-[#0F8A8A]">⏩ Approve</button>
                                 )}
-                                {ghToken && activeStage !== 'discovered' && (
-                                  <button onClick={() => openForkDialog(repo)} className="text-xs font-semibold text-[#6B5CE7] px-3 py-1.5 rounded-lg border border-[#6B5CE7]/30">🔀 Fork</button>
-                                )}
                                 {activeStage !== 'discovered' && (
                                   <button onClick={() => buildApp(repo)} disabled={building === repo.id}
                                     className="text-xs font-semibold text-white bg-[#D85A30] px-3 py-1.5 rounded-lg disabled:opacity-50">
@@ -793,13 +812,13 @@ Return ONLY a JSON array:
             ) : (
               <>
                 <div className="flex gap-2 mb-4 items-center">
-                  <input value={myRepoFilter} onChange={(e) => setMyRepoFilter(e.target.value)}
+                  <Input value={myRepoFilter} onChange={(e) => setMyRepoFilter(e.target.value)}
                     placeholder="Filter repos..."
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-                  <button onClick={fetchMyRepos} disabled={loadingMyRepos}
-                    className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50">
-                    {loadingMyRepos ? '🔄...' : '🔄 Refresh'}
-                  </button>
+                    wrapperClassName="flex-1" size="sm" />
+                  <Button onClick={fetchMyRepos} isDisabled={loadingMyRepos} isLoading={loadingMyRepos}
+                    color="secondary" size="sm" iconLeading={RefreshCw01}>
+                    Refresh
+                  </Button>
                   <span className="text-xs text-gray-400">
                     {ghUser} {ghOrgs.length > 0 && `+ ${ghOrgs.join(', ')}`}
                   </span>
@@ -847,19 +866,134 @@ Return ONLY a JSON array:
           </div>
         )}
 
+        {/* ═══ ORGANIZE ═══ */}
+        {view === 'organize' && (() => {
+          const groupMode = (typeof window !== 'undefined' && localStorage.getItem('boss_repos_group_mode')) || 'category';
+          const setGroupMode = (m: string) => { localStorage.setItem('boss_repos_group_mode', m); setRepos(prev => [...prev]); };
+
+          const groupedRepos: Record<string, SavedRepo[]> = {};
+          repos.forEach(r => {
+            let key = 'Uncategorized';
+            if (groupMode === 'category') key = r.category || 'Uncategorized';
+            else if (groupMode === 'status') key = STATUS_META[r.status]?.label || r.status;
+            else if (groupMode === 'language') key = r.language || 'Unknown';
+            else if (groupMode === 'group') key = r.group || 'Ungrouped';
+            else if (groupMode === 'favorites') key = r.favorite ? '★ Favorites' : 'Other';
+            else if (groupMode === 'forked') key = r.forkedAs ? '🍴 Forked' : r.status === 'forked' ? '🍴 Marked Forked' : 'Not Forked';
+            if (!groupedRepos[key]) groupedRepos[key] = [];
+            groupedRepos[key].push(r);
+          });
+          const sortedGroups = Object.entries(groupedRepos).sort(([a], [b]) => b.localeCompare(a)).sort(([, a], [, b]) => b.length - a.length);
+
+          return (
+            <div>
+              {/* Group mode selector */}
+              <div className="flex gap-1 mb-4 bg-gray-100 p-0.5 rounded-lg text-xs flex-wrap">
+                {[
+                  ['category', '🏷 Category'],
+                  ['status', '📍 Status'],
+                  ['language', '💻 Language'],
+                  ['group', '🗂 Custom Groups'],
+                  ['favorites', '★ Favorites'],
+                  ['forked', '🍴 Forked'],
+                ].map(([m, label]) => (
+                  <button key={m} onClick={() => setGroupMode(m)}
+                    className={`px-3 py-1.5 rounded-md font-medium transition-colors ${groupMode === m ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Stats bar */}
+              <div className="flex gap-2 mb-4 text-[10px] text-gray-400 flex-wrap">
+                <span>{repos.length} total</span>
+                <span>·</span>
+                <span className="text-[#E8C86A]">★ {repos.filter(r => r.favorite).length} favorites</span>
+                <span>·</span>
+                <span className="text-[#6B5CE7]">🍴 {repos.filter(r => r.status === 'forked' || r.forkedAs).length} forked</span>
+                <span>·</span>
+                <span className="text-[#D85A30]">⭐ {repos.filter(r => r.bossApp).length} BOSS apps</span>
+                <span>·</span>
+                <span>{sortedGroups.length} groups</span>
+              </div>
+
+              {repos.length === 0 ? (
+                <div className="text-center py-16 text-gray-400">
+                  <div className="text-4xl mb-3">🗂</div>
+                  <div className="text-sm font-medium">No repos to organize yet</div>
+                  <div className="text-xs mt-1">Add repos from Catalog or Search first</div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {sortedGroups.map(([group, groupRepos]) => (
+                    <div key={group} className="bg-white border border-gray-200 rounded-xl overflow-hidden" style={{ animation: 'fadeUp 0.3s var(--ease-out)' }}>
+                      <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                        <div className="text-xs font-bold tracking-tight text-gray-700">{group}</div>
+                        <span className="text-[10px] font-semibold text-gray-400 bg-white px-2 py-0.5 rounded-full">{groupRepos.length}</span>
+                      </div>
+                      <div className="p-2 max-h-[400px] overflow-y-auto">
+                        {groupRepos.map(r => {
+                          const sm = STATUS_META[r.status];
+                          return (
+                            <div key={r.id} className="px-2 py-1.5 hover:bg-gray-50 rounded-md group flex items-start gap-2">
+                              <button onClick={() => toggleFavorite(r.id)}
+                                className={`text-sm leading-none shrink-0 mt-0.5 ${r.favorite ? 'text-[#E8C86A]' : 'text-gray-200 hover:text-[#E8C86A]'}`}>
+                                {r.favorite ? '★' : '☆'}
+                              </button>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <a href={r.url} target="_blank" rel="noopener" className="text-[11px] font-semibold text-gray-800 hover:text-[#5DCAA5] truncate">{r.name}</a>
+                                  <span className="text-[8px] px-1 py-0.5 rounded shrink-0" style={{ background: sm.color + '20', color: sm.color }}>{sm.icon}</span>
+                                  {r.bossApp && <span className="text-[8px] text-[#D85A30]">⭐</span>}
+                                </div>
+                                {r.description && <div className="text-[9px] text-gray-400 truncate">{r.description}</div>}
+                                <div className="flex gap-1 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <button onClick={() => { setEditingId(r.id); setView('catalog'); }}
+                                    className="text-[9px] text-gray-400 hover:text-[#5DCAA5]">Edit</button>
+                                  <button onClick={() => openForkDialog(r)}
+                                    className="text-[9px] text-gray-400 hover:text-[#6B5CE7]">Fork</button>
+                                  {groupMode === 'group' && (
+                                    <button onClick={() => {
+                                      const g = prompt('Move to group:', r.group || '');
+                                      if (g !== null) updateRepo(r.id, { group: g || undefined });
+                                    }} className="text-[9px] text-gray-400 hover:text-[#0F8A8A]">Move</button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* ═══ CATALOG ═══ */}
         {view === 'catalog' && (
           <div>
             {/* Add by URL */}
             <div className="flex gap-2 mb-4">
-              <input value={addingUrl} onChange={(e) => setAddingUrl(e.target.value)}
+              <input
+                value={addingUrl}
+                onChange={(e) => setAddingUrl(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addByUrl()}
                 placeholder="Paste a GitHub URL to add..."
-                className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              <button onClick={addByUrl} disabled={addingRepo || !addingUrl.trim()}
-                className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] disabled:opacity-40 shrink-0">
-                {addingRepo ? '...' : '+ Add'}
-              </button>
+                className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5] text-gray-900 placeholder:text-gray-400"
+              />
+              <Button
+                size="sm"
+                color="primary-teal"
+                iconLeading={GitBranch01}
+                onClick={addByUrl}
+                isDisabled={addingRepo || !addingUrl.trim()}
+                isLoading={addingRepo}
+              >
+                Add
+              </Button>
             </div>
 
             {/* Filters */}
@@ -876,22 +1010,20 @@ Return ONLY a JSON array:
                   );
                 })}
               </div>
-              <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}
-                className="text-[10px] border border-gray-200 rounded px-2 py-1 outline-none">
+              <Select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} size="sm" className="w-40">
                 <option value="">All categories</option>
                 {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <button onClick={saveCatalogToCloud} disabled={savingToSupabase}
-                className="text-[10px] px-2 py-1 rounded border border-gray-200 text-gray-400 hover:text-[#5DCAA5] hover:border-[#5DCAA5] ml-auto">{savingToSupabase ? '...' : '☁ Save'}</button>
-              <button onClick={loadCatalogFromCloud}
-                className="text-[10px] px-2 py-1 rounded border border-gray-200 text-gray-400 hover:text-[#6B5CE7] hover:border-[#6B5CE7]">☁ Load</button>
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value as any)}
-                className="text-[10px] border border-gray-200 rounded px-2 py-1 outline-none">
+              </Select>
+              <Button size="xs" color="secondary" iconLeading={Cloud01} onClick={saveCatalogToCloud} isDisabled={savingToSupabase} isLoading={savingToSupabase} className="ml-auto">
+                Save
+              </Button>
+              <Button size="xs" color="secondary" iconLeading={Cloud01} onClick={loadCatalogFromCloud}>Load</Button>
+              <Select value={sortBy} onChange={(e) => setSortBy(e.target.value as any)} size="sm" className="w-32">
                 <option value="addedAt">Newest</option>
                 <option value="stars">Most stars</option>
                 <option value="name">Name</option>
                 <option value="status">Status</option>
-              </select>
+              </Select>
             </div>
 
             {/* Repo list */}
@@ -911,12 +1043,22 @@ Return ONLY a JSON array:
                       <div className="flex items-start justify-between mb-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
+                            <button onClick={() => toggleFavorite(repo.id)}
+                              title={repo.favorite ? 'Unfavorite' : 'Favorite — track before forking'}
+                              className={`text-base leading-none shrink-0 ${repo.favorite ? 'text-[#E8C86A]' : 'text-gray-200 hover:text-[#E8C86A]'}`}>
+                              {repo.favorite ? '★' : '☆'}
+                            </button>
                             <a href={repo.url} target="_blank" rel="noopener" className="text-sm font-semibold text-gray-900 hover:text-[#5DCAA5]">{repo.name}</a>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold" style={{ background: sm.color + '15', color: sm.color }}>{sm.icon} {sm.label}</span>
-                            {repo.bossApp && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#D85A30]/10 text-[#D85A30] font-semibold">⭐ BOSS App</span>}
+                            <BadgeWithDot color={sm.badgeColor} size="sm">{sm.label}</BadgeWithDot>
+                            {repo.forkedAs && <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#6B5CE7]/10 text-[#6B5CE7] font-mono">🍴 {repo.forkedAs}</span>}
+                            {repo.bossApp && <Badge color="orange" size="sm">BOSS App</Badge>}
                             {(() => { const s = scoreRepo(repo); return <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: GRADE_COLORS[s.grade] + '20', color: GRADE_COLORS[s.grade] }}>{s.grade} ({s.overall})</span>; })()}
-                            <span className="text-[10px] text-gray-300">⭐{repo.stars?.toLocaleString()}</span>
-                            {repo.language && <span className="text-[10px] text-gray-300">{repo.language}</span>}
+                            {repo.stars > 0 && (
+                              <span className="text-[10px] text-gray-400 flex items-center gap-0.5">
+                                <Star01 className="size-3" />{repo.stars?.toLocaleString()}
+                              </span>
+                            )}
+                            {repo.language && <Badge color="gray" size="sm">{repo.language}</Badge>}
                             {repo.license && <span className="text-[10px] text-gray-300">{repo.license}</span>}
                           </div>
                           <div className="text-xs text-gray-500 mt-0.5">{repo.description}</div>
@@ -937,33 +1079,22 @@ Return ONLY a JSON array:
                           <div className="grid grid-cols-3 gap-2">
                             <div>
                               <label className="text-[10px] font-semibold text-gray-400 block mb-0.5">Status</label>
-                              <select value={repo.status} onChange={(e) => updateRepo(repo.id, { status: e.target.value as RepoStatus, evaluatedAt: new Date().toISOString() })}
-                                className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none">
+                              <Select value={repo.status} onChange={(e) => updateRepo(repo.id, { status: e.target.value as RepoStatus, evaluatedAt: new Date().toISOString() })} size="sm">
                                 {Object.entries(STATUS_META).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="text-[10px] font-semibold text-gray-400 block mb-0.5">Category</label>
-                              <select value={repo.category} onChange={(e) => updateRepo(repo.id, { category: e.target.value })}
-                                className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none">
+                              <Select value={repo.category} onChange={(e) => updateRepo(repo.id, { category: e.target.value })} size="sm">
                                 {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                              </select>
-                            </div>
-                            <div>
-                              <label className="text-[10px] font-semibold text-gray-400 block mb-0.5">Fork To</label>
-                              <select value={repo.forkTarget} onChange={(e) => updateRepo(repo.id, { forkTarget: e.target.value as ForkTarget })}
-                                className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none">
-                                <option value="none">Not forked</option>
-                                <option value="personal">Personal (idenis)</option>
-                                <option value="cintrico">Cintrico Org</option>
-                              </select>
+                              </Select>
                             </div>
                           </div>
                           <div>
                             <label className="text-[10px] font-semibold text-gray-400 block mb-0.5">Notes</label>
-                            <textarea value={repo.notes} onChange={(e) => updateRepo(repo.id, { notes: e.target.value })}
+                            <Textarea value={repo.notes} onChange={(e) => updateRepo(repo.id, { notes: e.target.value })}
                               placeholder="Why is this interesting? How could it be used in BOSS?"
-                              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none resize-y min-h-[40px]" rows={2} />
+                              rows={2} />
                           </div>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -982,7 +1113,10 @@ Return ONLY a JSON array:
                               </label>
                             </div>
                             <div className="flex gap-2">
-                              {ghToken && <button onClick={() => openForkDialog(repo)} className="text-[10px] text-[#6B5CE7] hover:text-[#534AB7] font-semibold">🔀 Fork to GitHub</button>}
+                              <button onClick={() => openForkDialog(repo)}
+                                className="text-[10px] font-semibold text-[#6B5CE7] px-2 py-1 rounded border border-[#6B5CE7]/30 hover:bg-[#6B5CE7]/5">
+                                🍴 Fork
+                              </button>
                               <button onClick={() => removeRepo(repo.id)} className="text-[10px] text-red-400 hover:text-red-600">Remove</button>
                             </div>
                           </div>
@@ -1000,12 +1134,17 @@ Return ONLY a JSON array:
         {view === 'search' && (
           <div>
             <div className="flex gap-2 mb-4">
-              <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && search()}
                 placeholder="Search GitHub repos (e.g., screen recorder, kanban board, AI agent)..."
-                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm outline-none focus:border-[#5DCAA5]" />
-              <button onClick={search} disabled={searching}
-                className="px-6 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold">{searching ? '...' : 'Search'}</button>
+                wrapperClassName="flex-1"
+                size="md"
+              />
+              <Button color="primary" size="md" iconLeading={SearchSm} onClick={search} isDisabled={searching} isLoading={searching}>
+                Search
+              </Button>
             </div>
 
             {/* Quick searches */}
@@ -1040,10 +1179,15 @@ Return ONLY a JSON array:
                           </div>
                         )}
                       </div>
-                      <button onClick={() => addFromSearch(repo)} disabled={inCatalog}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 ml-3 ${inCatalog ? 'bg-[#5DCAA5]/10 text-[#0F8A8A]' : 'bg-[#5DCAA5] text-white hover:bg-[#0F8A8A]'}`}>
-                        {inCatalog ? '✓ Cataloged' : '+ Catalog'}
-                      </button>
+                      <Button
+                        size="xs"
+                        color={inCatalog ? 'tertiary' : 'primary-teal'}
+                        onClick={() => addFromSearch(repo)}
+                        isDisabled={inCatalog}
+                        className="shrink-0 ml-3"
+                      >
+                        {inCatalog ? 'Cataloged' : '+ Catalog'}
+                      </Button>
                     </div>
                   );
                 })}
@@ -1055,15 +1199,28 @@ Return ONLY a JSON array:
         {/* ═══ SUGGEST ═══ */}
         {view === 'suggest' && (
           <div>
-            <div className="flex gap-2 mb-4">
-              <button onClick={getSuggestions} disabled={suggesting || repos.length === 0 || !hasKey}
-                className="px-4 py-2.5 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold hover:bg-[#534AB7] disabled:opacity-40">
-                {suggesting ? '🤖 Analyzing your repos...' : '💡 Get AI Suggestions'}
-              </button>
-              <button onClick={checkUpdates} disabled={checking || repos.length === 0}
-                className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40">
-                {checking ? `🔄 Checking (${updates.length}/${Math.min(repos.length, 20)})...` : '🔄 Check for Updates'}
-              </button>
+            <div className="flex gap-2 mb-4 flex-wrap">
+              <Button
+                color="primary"
+                size="sm"
+                iconLeading={Zap01}
+                onClick={getSuggestions}
+                isDisabled={suggesting || repos.length === 0 || !hasKey}
+                isLoading={suggesting}
+                className="bg-[#6B5CE7] hover:bg-[#534AB7]"
+              >
+                Get AI Suggestions
+              </Button>
+              <Button
+                color="secondary"
+                size="sm"
+                iconLeading={RefreshCw01}
+                onClick={checkUpdates}
+                isDisabled={checking || repos.length === 0}
+                isLoading={checking}
+              >
+                {checking ? `Checking (${updates.length}/${Math.min(repos.length, 20)})...` : 'Check Updates'}
+              </Button>
               <button onClick={() => setShowCatManager(!showCatManager)}
                 className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50">
                 🏷 Categories
@@ -1393,13 +1550,83 @@ Return ONLY a JSON array:
                   </button>
                 </div>
               ) : (
-                <button onClick={() => { setGhToken(''); setGhUser(''); setGhOrgs([]); localStorage.removeItem('boss_github_token'); }}
+                <button onClick={async () => { await vaultRemoveToken(); setGhToken(''); setGhUser(''); setGhOrgs([]); }}
                   className="text-[10px] text-gray-400 hover:text-red-400">Disconnect</button>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* ═══ FORK DIALOG MODAL ═══ */}
+      {forkingRepo && (
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => !forking && setForkingRepo(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-lg" onClick={(e) => e.stopPropagation()} style={{ animation: 'fadeUp 0.2s var(--ease-out)' }}>
+            <div className="p-6 border-b border-gray-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold">🍴 Fork Repository</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">{forkingRepo.name} → your GitHub</p>
+                </div>
+                <button onClick={() => !forking && setForkingRepo(null)} className="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Target org */}
+              <div>
+                <label className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Fork To</label>
+                <select value={forkOrg} onChange={(e) => setForkOrg(e.target.value)}
+                  className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg outline-none focus:border-[#5DCAA5]">
+                  <option value="">👤 {ghUser} (personal)</option>
+                  {ghOrgs.map(org => (
+                    <option key={org} value={org}>🏢 {org} (organization)</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Prefix selector */}
+              <div>
+                <label className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Category Prefix</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {FORK_PREFIXES.map(p => (
+                    <button key={p.value} onClick={() => {
+                      setForkPrefix(p.value);
+                      setForkName(generateForkName(p.value, forkingRepo.name.split('/')[1]));
+                    }}
+                      className={`text-[10px] px-2 py-2 rounded-lg border text-left transition-colors ${forkPrefix === p.value ? 'border-[#6B5CE7] bg-[#6B5CE7]/5' : 'border-gray-200 hover:border-gray-300'}`}>
+                      <div className="font-semibold">{p.icon} {p.label}</div>
+                      <div className="text-gray-400 text-[9px] mt-0.5">{p.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Final name */}
+              <div>
+                <label className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Fork Name</label>
+                <input value={forkName} onChange={(e) => setForkName(e.target.value)}
+                  placeholder="boss-apps-example"
+                  className="w-full text-sm font-mono px-3 py-2 border border-gray-200 rounded-lg outline-none focus:border-[#5DCAA5]" />
+                <div className="text-[10px] text-gray-400 mt-1">
+                  Will be created as: <span className="font-mono font-semibold text-[#6B5CE7]">{forkOrg || ghUser}/{forkName || '...'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+              <button onClick={() => setForkingRepo(null)} disabled={forking}
+                className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-500 hover:bg-white">
+                Cancel
+              </button>
+              <button onClick={executeFork} disabled={forking || !forkName.trim()}
+                className="px-5 py-2 bg-[#6B5CE7] text-white rounded-lg text-sm font-semibold hover:bg-[#534AB7] disabled:opacity-50">
+                {forking ? '🍴 Forking...' : '🍴 Fork Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ═══ BUILD RESULT MODAL ═══ */}
       {showBuildResult && buildResult && (
@@ -1559,72 +1786,6 @@ Return ONLY a JSON array:
         </div>
       )}
 
-      {/* ═══ FORK DIALOG ═══ */}
-      {forkingRepo && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setForkingRepo(null)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-1">🔀 Fork to GitHub</h3>
-            <p className="text-xs text-gray-500 mb-4">Fork <strong>{forkingRepo.name}</strong> with BOSS naming convention</p>
-
-            {/* Type with recommendation */}
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Type (naming prefix) — <span className="text-[#6B5CE7]">recommended: {FORK_PREFIXES.find(p => p.value === forkPrefix)?.icon} {FORK_PREFIXES.find(p => p.value === forkPrefix)?.label}</span></label>
-            <div className="grid grid-cols-3 gap-1.5 mb-2">
-              {FORK_PREFIXES.map(p => (
-                <button key={p.value} onClick={() => { setForkPrefix(p.value); setCustomForkPrefix(''); setForkName(generateForkName(p.value, forkingRepo.name)); }}
-                  className={`text-left px-2.5 py-2 rounded-lg border text-xs relative ${forkPrefix === p.value && !customForkPrefix ? 'bg-[#6B5CE7]/10 border-[#6B5CE7] text-[#6B5CE7]' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
-                  <span>{p.icon} {p.label}</span>
-                  <div className="text-[9px] text-gray-400 mt-0.5">{p.description}</div>
-                </button>
-              ))}
-            </div>
-            {/* Custom prefix */}
-            <div className="flex gap-2 mb-3">
-              <input value={customForkPrefix} onChange={(e) => {
-                setCustomForkPrefix(e.target.value);
-                if (e.target.value && forkingRepo) setForkName(generateForkName(e.target.value as ForkPrefix, forkingRepo.name));
-              }}
-                placeholder="Or type a custom prefix (e.g., boss-research)"
-                className="flex-1 px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-mono outline-none focus:border-[#5DCAA5]" />
-            </div>
-
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">Fork name</label>
-            <input value={forkName} onChange={(e) => setForkName(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm font-mono outline-none focus:border-[#5DCAA5] mb-2" />
-
-            {/* Multi-fork targets */}
-            <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Fork to (select multiple)</label>
-            <div className="space-y-1.5 mb-3">
-              <label className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer text-sm">
-                <input type="checkbox" checked={forkTargets.includes('')}
-                  onChange={() => setForkTargets(prev => prev.includes('') ? prev.filter(t => t !== '') : [...prev, ''])} />
-                <span>👤 Personal ({ghUser})</span>
-              </label>
-              {ghOrgs.map(org => (
-                <label key={org} className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer text-sm">
-                  <input type="checkbox" checked={forkTargets.includes(org)}
-                    onChange={() => setForkTargets(prev => prev.includes(org) ? prev.filter(t => t !== org) : [...prev, org])} />
-                  <span>🏢 {org}</span>
-                </label>
-              ))}
-            </div>
-
-            <div className="text-[10px] text-gray-400 mb-3">
-              Will create {forkTargets.length} fork{forkTargets.length !== 1 ? 's' : ''}:
-              {forkTargets.map(t => (
-                <div key={t || 'personal'} className="font-mono text-[#6B5CE7] mt-0.5">github.com/{t || ghUser}/{forkName}</div>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <button onClick={() => setForkingRepo(null)} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-500">Cancel</button>
-              <button onClick={executeFork} disabled={forking || !forkName}
-                className="flex-1 py-2.5 rounded-lg bg-[#6B5CE7] text-white text-sm font-bold hover:bg-[#534AB7] disabled:opacity-40">
-                {forking ? '🔀 Forking...' : '🔀 Fork Now'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

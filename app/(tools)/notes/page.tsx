@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui';
+import { Download01, Trash01 } from '@untitledui/icons';
 
 interface Note {
   id: string;
@@ -93,7 +95,7 @@ export default function NotesPage() {
         <div className="w-56 bg-white border-r border-gray-200 flex flex-col shrink-0">
           <div className="p-3 border-b border-gray-100 flex items-center justify-between">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Notes</span>
-            <button onClick={newNote} className="text-xs font-semibold text-[#5DCAA5] hover:text-[#0F8A8A]">+ New</button>
+            <Button onClick={newNote} color="link-color" size="xs">+ New</Button>
           </div>
           <div className="flex-1 overflow-auto">
             {notes.length === 0 && (
@@ -115,21 +117,20 @@ export default function NotesPage() {
         {/* Toolbar */}
         <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 bg-white shrink-0">
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowSidebar(!showSidebar)} className="text-xs px-2 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">
+            <Button onClick={() => setShowSidebar(!showSidebar)} color="secondary" size="xs">
               {showSidebar ? '◁' : '▷'}
-            </button>
+            </Button>
             {activeNote && <span className="text-sm font-medium text-gray-700 truncate max-w-[200px]">{activeNote.title}</span>}
           </div>
           <div className="flex items-center gap-1.5">
-            <button onClick={() => setPreview(!preview)}
-              className={`text-xs px-2.5 py-1 rounded border transition-colors ${preview ? 'bg-[#5DCAA5]/10 border-[#5DCAA5] text-[#0F8A8A]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
+            <Button onClick={() => setPreview(!preview)} color={preview ? 'primary-teal' : 'secondary'} size="xs">
               {preview ? 'Edit' : 'Preview'}
-            </button>
+            </Button>
             {activeNote && (
               <>
-                <button onClick={downloadNote} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">⬇ .md</button>
-                <button onClick={() => navigator.clipboard.writeText(content)} className="text-xs px-2.5 py-1 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">📋</button>
-                <button onClick={() => deleteNote(activeNote.id)} className="text-xs px-2.5 py-1 rounded border border-red-200 text-red-400 hover:bg-red-50">🗑</button>
+                <Button onClick={downloadNote} color="secondary" size="xs" iconLeading={Download01}>.md</Button>
+                <Button onClick={() => navigator.clipboard.writeText(content)} color="secondary" size="xs">Copy</Button>
+                <Button onClick={() => deleteNote(activeNote.id)} color="destructive-tertiary" size="xs" iconLeading={Trash01} />
               </>
             )}
           </div>
@@ -142,12 +143,10 @@ export default function NotesPage() {
               <div className="text-4xl mb-3">📝</div>
               <div className="text-sm font-medium">BOSS Notes</div>
               <div className="text-xs mt-1 text-gray-300">Markdown editor. Saved in your browser.</div>
-              <button onClick={newNote} className="mt-4 text-sm px-4 py-2 bg-[#5DCAA5] text-white rounded-lg font-semibold hover:bg-[#0F8A8A] transition-colors">
-                Create Note
-              </button>
+              <Button onClick={newNote} color="primary-teal" size="md" className="mt-4">Create Note</Button>
             </div>
           ) : preview ? (
-            <div className="p-6 max-w-3xl mx-auto prose prose-sm text-[15px] leading-relaxed"
+            <div className="p-6 max-w-4xl mx-auto prose prose-sm text-[15px] leading-relaxed"
               dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }} />
           ) : (
             <textarea

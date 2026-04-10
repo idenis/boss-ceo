@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { getCategoryMeta } from '@/lib/prompts/blocks';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Button, Input, Badge } from '@/components/ui';
 
 interface Comment {
   text: string;
@@ -69,15 +70,19 @@ export default function SharedPromptViewerPage() {
           <span className="text-xs text-gray-500">Shared Prompt</span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => navigator.clipboard.writeText(window.location.href)} className="text-xs font-semibold text-[#5DCAA5] px-3 py-1.5 rounded-lg border border-gray-200">🔗 Copy Link</button>
-          <button onClick={() => navigator.clipboard.writeText(compiledText)} className="text-xs font-semibold text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200">📋 Copy Prompt</button>
+          <Button size="xs" color="secondary" onClick={() => navigator.clipboard.writeText(window.location.href)}>
+            🔗 Copy Link
+          </Button>
+          <Button size="xs" color="secondary" onClick={() => navigator.clipboard.writeText(compiledText)}>
+            📋 Copy Prompt
+          </Button>
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-5xl mx-auto px-6 py-6">
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#6B5CE7]/10 text-[#6B5CE7] capitalize">{content?.mode || 'general'} mode</span>
+            <Badge color="purple" size="sm" className="capitalize">{content?.mode || 'general'} mode</Badge>
             <span className="text-xs text-gray-400">{blocks.length} blocks · ~{content?.tokenEstimate || '?'} tokens</span>
           </div>
           <h1 className="text-xl font-bold tracking-tight">{data.title}</h1>
@@ -126,12 +131,16 @@ export default function SharedPromptViewerPage() {
 
           {userId ? (
             <div className="flex gap-2 mt-3">
-              <input value={commentText} onChange={(e) => setCommentText(e.target.value)}
+              <Input
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addComment()}
                 placeholder="Add a review comment..."
-                className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              <button onClick={addComment} disabled={!commentText.trim()}
-                className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold disabled:opacity-40">Post</button>
+                wrapperClassName="flex-1"
+              />
+              <Button size="md" color="primary-teal" onClick={addComment} isDisabled={!commentText.trim()}>
+                Post
+              </Button>
             </div>
           ) : (
             <p className="text-xs text-gray-400 mt-2"><Link href="/settings" className="text-[#5DCAA5]">Sign in</Link> to leave a review comment</p>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Badge } from '@/components/ui';
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
@@ -53,10 +54,15 @@ export default function DebugPage() {
         <div>Loading...</div>
       ) : (
         <>
-          <div className="mb-4 space-y-1">
-            {info.steps.map((s: string, i: number) => (
-              <div key={i} className={s.includes('OK') || s.includes('found') ? 'text-green-600' : 'text-red-500'}>{s}</div>
-            ))}
+          <div className="mb-4 space-y-1.5">
+            {info.steps.map((s: string, i: number) => {
+              const ok = s.includes('OK') || s.includes('found');
+              return (
+                <div key={i}>
+                  <Badge color={ok ? 'success' : 'error'} size="sm">{s}</Badge>
+                </div>
+              );
+            })}
           </div>
           <pre className="bg-gray-900 text-green-400 p-4 rounded-lg overflow-auto text-xs">{JSON.stringify(info, null, 2)}</pre>
         </>

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { addNote, deleteNote, addReaction, incrementViews, isShareExpired, type CaptureNote, type ReactionType } from '@/lib/capture/storage';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Button, Input, Badge } from '@/components/ui';
 
 const REACTIONS: { type: ReactionType; emoji: string; label: string }[] = [
   { type: 'like', emoji: '👍', label: 'Helpful' },
@@ -98,21 +99,20 @@ export default function CaptureViewerPage() {
           <span className="text-xs text-gray-500">Capture</span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => navigator.clipboard.writeText(window.location.href)}
-            className="text-xs font-semibold text-[#5DCAA5] hover:text-[#0F8A8A] px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#5DCAA5]">
+          <Button size="xs" color="secondary" onClick={() => navigator.clipboard.writeText(window.location.href)}>
             🔗 Copy Link
-          </button>
-          <Link href="/capture" className="text-xs text-gray-400 hover:text-gray-600 px-2">Back</Link>
+          </Button>
+          <Button size="xs" color="link-gray" href="/capture">Back</Button>
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="max-w-5xl mx-auto px-6 py-6">
         {/* Title + meta */}
         <div className="mb-4">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isVideo ? 'bg-[#C026A6]/10 text-[#C026A6]' : 'bg-[#6B5CE7]/10 text-[#6B5CE7]'}`}>
+            <Badge color={isVideo ? 'pink' : 'purple'} size="sm">
               {isVideo ? '🎥 Video' : '📘 Guide'}
-            </span>
+            </Badge>
             <span className="text-xs text-gray-400">{new Date(capture.created_at).toLocaleDateString()}</span>
             <span className="text-xs text-gray-300">·</span>
             <span className="text-xs text-gray-400">👁 {views} views</span>
@@ -187,12 +187,16 @@ export default function CaptureViewerPage() {
           {/* Add note */}
           {userId ? (
             <div className="flex gap-2 mt-3">
-              <input value={noteText} onChange={(e) => setNoteText(e.target.value)}
+              <Input
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddNote()}
                 placeholder="Add a note..."
-                className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:border-[#5DCAA5]" />
-              <button onClick={handleAddNote} disabled={!noteText.trim()}
-                className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold hover:bg-[#0F8A8A] disabled:opacity-40">Post</button>
+                wrapperClassName="flex-1"
+              />
+              <Button size="md" color="primary-teal" onClick={handleAddNote} isDisabled={!noteText.trim()}>
+                Post
+              </Button>
             </div>
           ) : (
             <p className="text-xs text-gray-400 mt-2">
@@ -204,17 +208,17 @@ export default function CaptureViewerPage() {
         {/* Export */}
         <div className="flex gap-2 justify-center">
           {isVideo && content.videoUrl && (
-            <a href={content.videoUrl} download className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold">⬇ Download</a>
+            <a href={content.videoUrl} download className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2.5 text-sm font-semibold bg-[#5DCAA5] text-white shadow-sm hover:bg-[#0F8A8A] transition-colors">⬇ Download</a>
           )}
           {!isVideo && steps.length > 0 && (
-            <button onClick={() => {
+            <Button size="md" color="primary-teal" onClick={() => {
               const md = `# ${capture.title}\n\n${steps.map((s: any) => `## Step ${s.stepNumber}: ${s.title}\n\n${s.description}\n`).join('\n')}`;
               const blob = new Blob([md], { type: 'text/markdown' });
               const a = document.createElement('a');
               a.href = URL.createObjectURL(blob);
               a.download = `${capture.title}.md`;
               a.click();
-            }} className="px-4 py-2 bg-[#5DCAA5] text-white rounded-lg text-sm font-semibold">⬇ Download .md</button>
+            }}>⬇ Download .md</Button>
           )}
         </div>
       </div>

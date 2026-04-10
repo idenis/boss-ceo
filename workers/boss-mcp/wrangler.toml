@@ -1,0 +1,10 @@
+name = "boss-mcp"
+main = "index.ts"
+compatibility_date = "2026-04-10"
+
+# Optional: bind secrets for authenticated routes
+# wrangler secret put BOSS_API_KEY
+
+[vars]
+# Public env vars (non-secret)
+BOSS_ENV = "production"

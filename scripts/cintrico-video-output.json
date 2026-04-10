@@ -1,0 +1,180 @@
+{
+  "title": "Empowering Businesses with Cintrico and Cendien",
+  "totalDuration": 90,
+  "narrationScript": "In a world where technology drives success, two leaders stand out: Cintrico and Cendien. Together, they empower businesses with innovative IT solutions and AI excellence. Discover their journey and impact on industries across the nation.",
+  "style": {
+    "primaryColor": "#0F8A8A",
+    "secondaryColor": "#6B5CE7",
+    "fontFamily": "DM Sans",
+    "theme": "dark"
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "type": "title",
+      "duration": 10,
+      "content": {
+        "heading": "Empowering Businesses",
+        "subheading": "Cintrico & Cendien",
+        "stats": [],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "fadeIn"
+    },
+    {
+      "id": 2,
+      "type": "stat-card",
+      "duration": 10,
+      "content": {
+        "heading": "Cendien Overview",
+        "subheading": "A Leading IT Firm",
+        "stats": [
+          {
+            "label": "Years of Experience",
+            "value": "25+",
+            "icon": "clock"
+          },
+          {
+            "label": "Clients Served",
+            "value": "500+",
+            "icon": "users"
+          },
+          {
+            "label": "Operational States",
+            "value": "8",
+            "icon": "map"
+          },
+          {
+            "label": "Uptime Guarantee",
+            "value": "99.9%",
+            "icon": "check"
+          }
+        ],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "slideUp"
+    },
+    {
+      "id": 3,
+      "type": "text-reveal",
+      "duration": 10,
+      "content": {
+        "heading": "Services Offered",
+        "subheading": "",
+        "stats": [],
+        "chartData": [],
+        "bulletPoints": [
+          "Managed IT Services",
+          "ERP Solutions: Infor, Oracle, PeopleSoft, Workday",
+          "Cloud Services: Azure",
+          "Cybersecurity Solutions",
+          "IT Staffing for Government"
+        ],
+        "quote": {}
+      },
+      "animation": "fadeIn"
+    },
+    {
+      "id": 4,
+      "type": "comparison",
+      "duration": 10,
+      "content": {
+        "heading": "Cintrico Overview",
+        "subheading": "Innovative AI Platform",
+        "stats": [],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "scaleIn"
+    },
+    {
+      "id": 5,
+      "type": "stat-card",
+      "duration": 10,
+      "content": {
+        "heading": "Cintrico Stats",
+        "subheading": "",
+        "stats": [
+          {
+            "label": "Studios",
+            "value": "70",
+            "icon": "studio"
+          },
+          {
+            "label": "Agents",
+            "value": "38",
+            "icon": "agent"
+          },
+          {
+            "label": "Engine Types",
+            "value": "77",
+            "icon": "engine"
+          }
+        ],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "countUp"
+    },
+    {
+      "id": 6,
+      "type": "chart",
+      "duration": 10,
+      "content": {
+        "heading": "Combining Forces",
+        "subheading": "AI Meets IT Management",
+        "stats": [],
+        "chartData": [
+          {
+            "label": "Cendien",
+            "value": 40
+          },
+          {
+            "label": "Cintrico",
+            "value": 60
+          }
+        ],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "barGrow"
+    },
+    {
+      "id": 7,
+      "type": "quote",
+      "duration": 10,
+      "content": {
+        "heading": "What Clients Say",
+        "subheading": "",
+        "stats": [],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {
+          "text": "Cendien transformed our IT infrastructure. Cintrico's AI solutions elevate our efficiency!",
+          "author": "Satisfied Client"
+        }
+      },
+      "animation": "fadeIn"
+    },
+    {
+      "id": 8,
+      "type": "cta",
+      "duration": 10,
+      "content": {
+        "heading": "Discover More",
+        "subheading": "Visit us at cintrico.com",
+        "stats": [],
+        "chartData": [],
+        "bulletPoints": [],
+        "quote": {}
+      },
+      "animation": "fadeIn"
+    }
+  ]
+}

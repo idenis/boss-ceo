@@ -1,0 +1,11 @@
+name = "boss-media"
+main = "index.ts"
+compatibility_date = "2026-04-09"
+
+[[kv_namespaces]]
+binding = "BOSS_MEDIA"
+id = "2dbe1d16733e4d648aaf15fb263b5fb7"
+
+[[r2_buckets]]
+binding = "BOSS_R2"
+bucket_name = "boss-media"
